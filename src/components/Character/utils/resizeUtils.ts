@@ -3,7 +3,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   setCharTimeline,
   setAllTimeline,
-  setTechStackTimeline,
   setWorkTimeline,
 } from "../../utils/GsapScroll";
 
@@ -22,12 +21,11 @@ export default function handleResize(
   camera.updateProjectionMatrix();
   const workTrigger = ScrollTrigger.getById("work");
   ScrollTrigger.getAll().forEach((trigger) => {
-    if (trigger != workTrigger) {
+    if (trigger !== workTrigger && trigger.vars.id !== "techstack") {
       trigger.kill();
     }
   });
   setCharTimeline(character, camera);
   setAllTimeline();
-  setTechStackTimeline();
   setWorkTimeline();
 }

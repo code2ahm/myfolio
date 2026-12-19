@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import gsap from "gsap";
 
 export function setCharTimeline(
@@ -202,70 +201,6 @@ export function setAllTimeline() {
       0,
     );
   }
-}
-
-export function setTechStackTimeline() {
-  ScrollTrigger.refresh();
-
-  const techTl = gsap.timeline({
-    scrollTrigger: {
-      trigger: ".techstack",
-      start: "top 80%",
-      end: "bottom 20%",
-      toggleActions: "play none none none",
-      invalidateOnRefresh: true,
-    },
-  });
-
-  techTl
-    .fromTo(
-      ".techstack-title",
-      { opacity: 0, y: 50 },
-      { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" },
-    )
-    .fromTo(
-      ".techstack-subtitle",
-      { opacity: 0, y: 30 },
-      { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" },
-      "-=0.5",
-    )
-    .fromTo(
-      ".techstack-cell",
-      { opacity: 0, y: 25, scale: 0.95 },
-      {
-        opacity: 1,
-        y: 0,
-        scale: 1,
-        duration: 0.4,
-        ease: "power2.out",
-        stagger: 0.03,
-      },
-      "-=0.3",
-    )
-    .fromTo(
-      ".techstack-divider",
-      { opacity: 0, scaleX: 0 },
-      { opacity: 1, scaleX: 1, duration: 0.8, ease: "power3.out" },
-      "-=0.2",
-    )
-    .fromTo(
-      ".techstack-flow",
-      { opacity: 0, y: 30 },
-      { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" },
-      "-=0.4",
-    )
-    .fromTo(
-      ".techstack-flow-step",
-      { opacity: 0, y: 20 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.4,
-        ease: "power2.out",
-        stagger: 0.08,
-      },
-      "-=0.3",
-    );
 }
 
 export function setWorkTimeline() {
