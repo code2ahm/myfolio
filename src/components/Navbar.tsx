@@ -25,19 +25,20 @@ const Navbar = () => {
 
     smoother.scrollTop(0);
 
-    let links = document.querySelectorAll(".header ul a");
+    const links = document.querySelectorAll<HTMLAnchorElement>(".header ul a");
     const cleanupLinks: Array<() => void> = [];
-    links.forEach((elem) => {
-      let element = elem as HTMLAnchorElement;
-      const onClick = (e: Event) => {
-        if (window.innerWidth > 1024) {
-          let elem = e.currentTarget as HTMLAnchorElement;
-          let section = elem.getAttribute("data-href");
-          if (section && document.querySelector(section)) {
-            e.preventDefault();
-            smoother.scrollTo(section, true, "top top");
-          }
+    links.forEach((element) => {
+      const onClick = (e: MouseEvent) => {
+        // A narrow window can still have smooth scrolling active. Native hash
+        // jumps then move the wrapper without updating scroll-driven scenes.
+        if (!smoother.smooth() || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        const section = element.dataset.href;
+        if (!section || !document.querySelector(section)) return;
+        e.preventDefault();
+        if (window.innerWidth <= 1024 && window.location.hash !== section) {
+          window.history.pushState(null, "", section);
         }
+        smoother.scrollTo(section, true, "top top");
       };
       element.addEventListener("click", onClick);
       cleanupLinks.push(() => element.removeEventListener("click", onClick));
