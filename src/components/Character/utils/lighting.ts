@@ -18,14 +18,16 @@ const setLighting = (scene: THREE.Scene) => {
   pointLight.castShadow = true;
   scene.add(pointLight);
 
-  new RGBELoader()
+  const ready = new RGBELoader()
     .setPath("/models/")
-    .load("char_enviorment.hdr?v=2", function (texture) {
+    .loadAsync("char_enviorment.hdr?v=2")
+    .then((texture) => {
       texture.mapping = THREE.EquirectangularReflectionMapping;
       scene.environment = texture;
       scene.environmentIntensity = 0;
       scene.environmentRotation.set(5.76, 85.85, 1);
-    });
+    })
+    .catch((error) => console.error("Could not load environment lighting", error));
 
   function setPointLight(screenLight: any) {
     if (screenLight.material.opacity > 0.9) {
@@ -55,7 +57,7 @@ const setLighting = (scene: THREE.Scene) => {
     });
   }
 
-  return { setPointLight, turnOnLights };
+  return { ready, setPointLight, turnOnLights };
 };
 
 export default setLighting;

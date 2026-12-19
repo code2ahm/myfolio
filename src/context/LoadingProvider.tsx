@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   PropsWithChildren,
   useContext,
   useEffect,
@@ -17,7 +18,10 @@ export const LoadingContext = createContext<LoadingType | null>(null);
 
 export const LoadingProvider = ({ children }: PropsWithChildren) => {
   const [isLoading, setIsLoading] = useState(true);
-  const [loading, setLoading] = useState(0);
+  const [loading, setProgress] = useState(0);
+  const setLoading = useCallback((percent: number) => {
+    setProgress((current) => Math.max(current, percent));
+  }, []);
 
   const value = {
     isLoading,
@@ -37,23 +41,12 @@ export const LoadingProvider = ({ children }: PropsWithChildren) => {
   }, [isLoading]);
 
   useEffect(() => {
-    if (loading < 100) return;
+    if (loading >= 100) return;
 
-    const timeout = setTimeout(() => {
-      setIsLoading(false);
-    }, 4000);
-
-    return () => clearTimeout(timeout);
-  }, [loading]);
-
-  // Safety timeout: force loading complete after 12s
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      setLoading(100);
-    }, 12000);
-
-    return () => clearTimeout(timeout);
-  }, []);
+    // Allow the static fallback if the scene stops reporting progress.
+    const timeout = window.setTimeout(() => setLoading(100), 20000);
+    return () => window.clearTimeout(timeout);
+  }, [loading, setLoading]);
 
   useEffect(() => {
     if (!isLoading) {

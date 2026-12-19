@@ -11,11 +11,9 @@ async function generateAESKey(password: string): Promise<CryptoKey> {
 }
 
 export const decryptFile = async (
-  url: string,
+  encryptedData: ArrayBuffer,
   password: string
 ): Promise<ArrayBuffer> => {
-  const response = await fetch(url);
-  const encryptedData = await response.arrayBuffer();
   const iv = new Uint8Array(encryptedData.slice(0, 16));
   const data = encryptedData.slice(16);
   const key = await generateAESKey(password);

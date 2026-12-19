@@ -10,7 +10,9 @@ const Loading = ({ percent }: { percent: number }) => {
   const { setIsLoading } = useLoading();
   const [phase, setPhase] = useState<Phase>("loading");
   const [displayedText, setDisplayedText] = useState("");
-  const [clicked, setClicked] = useState(false);
+  const [displayPercent, setDisplayPercent] = useState(0);
+  const progressRef = useRef(0);
+  const clicked = phase === "expanding";
   const intervalRef = useRef<number | null>(null);
 
   const clearAll = () => {
@@ -21,31 +23,31 @@ const Loading = ({ percent }: { percent: number }) => {
   };
 
   useEffect(() => {
-    if (percent < 100 || phase !== "loading") return;
+    // Animate up to the latest measured milestone, including on cache hits.
+    let previous = performance.now();
+    let frame: number;
+    const update = (now: number) => {
+      const elapsed = Math.max(0, Math.min(now - previous, 64));
+      previous = now;
+      progressRef.current = Math.min(percent, progressRef.current + elapsed / 14);
+      setDisplayPercent(Math.floor(progressRef.current));
+      if (progressRef.current < percent) frame = requestAnimationFrame(update);
+    };
+    frame = requestAnimationFrame(update);
+    return () => cancelAnimationFrame(frame);
+  }, [percent]);
 
-    const timeout = setTimeout(() => {
-      setPhase("clearing");
-    }, 400);
-
-    return () => clearTimeout(timeout);
-  }, [percent, phase]);
-
-  // Safety: if stuck at 95% for more than 3s, force to clearing
   useEffect(() => {
-    if (phase !== "loading") return;
-
-    const timeout = setTimeout(() => {
-      setPhase("clearing");
-    }, 3000);
-
-    return () => clearTimeout(timeout);
-  }, [phase]);
+    if (displayPercent !== 100 || phase !== "loading") return;
+    const timeout = window.setTimeout(() => setPhase("clearing"), 300);
+    return () => window.clearTimeout(timeout);
+  }, [displayPercent, phase]);
 
   // Phase 1: Erase "Loading X%"
   useEffect(() => {
     if (phase !== "clearing") return;
 
-    let text = `Loading ${percent}%`;
+    let text = "Loading 100%";
     setDisplayedText(text);
 
     intervalRef.current = window.setInterval(() => {
@@ -65,6 +67,7 @@ const Loading = ({ percent }: { percent: number }) => {
   useEffect(() => {
     if (phase !== "typing") return;
 
+    let pause: number;
     const target = "Welcome";
     let index = 0;
     setDisplayedText("");
@@ -75,13 +78,16 @@ const Loading = ({ percent }: { percent: number }) => {
         setDisplayedText(target.slice(0, index));
       } else {
         clearAll();
-        setTimeout(() => {
+        pause = window.setTimeout(() => {
           setPhase("welcomeErasing");
         }, 500);
       }
     }, 65);
 
-    return clearAll;
+    return () => {
+      clearAll();
+      window.clearTimeout(pause);
+    };
   }, [phase]);
 
   // Phase 3: Erase "Welcome"
@@ -97,7 +103,6 @@ const Loading = ({ percent }: { percent: number }) => {
         setDisplayedText(text);
       } else {
         clearAll();
-        setClicked(true);
         setPhase("expanding");
       }
     }, 45);
@@ -109,14 +114,8 @@ const Loading = ({ percent }: { percent: number }) => {
   useEffect(() => {
     if (phase !== "expanding") return;
 
-    import("./utils/initialFX").then((module) => {
-      setTimeout(() => {
-        if (module.initialFX) {
-          module.initialFX();
-        }
-        setIsLoading(false);
-      }, 1000);
-    });
+    const timeout = window.setTimeout(() => setIsLoading(false), 1000);
+    return () => window.clearTimeout(timeout);
   }, [phase, setIsLoading]);
 
   function handleMouseMove(e: React.MouseEvent<HTMLElement>) {
@@ -132,7 +131,7 @@ const Loading = ({ percent }: { percent: number }) => {
 
   const loadingText =
     phase === "loading"
-      ? `Loading ${percent}%`
+      ? `Loading ${displayPercent}%`
       : phase === "expanding"
         ? ""
         : displayedText;
@@ -141,7 +140,7 @@ const Loading = ({ percent }: { percent: number }) => {
     <>
       <div className="loading-header">
         <a href="/#" className="loader-title" data-cursor="disable">
-          <img src="/images/ahm.png" className="loader-logo" />
+          <img src="/images/ahm.png" alt="AHM" className="loader-logo" />
         </a>
         <div className={`loaderGame ${clicked && "loader-out"}`}>
           <div className="loaderGame-container">

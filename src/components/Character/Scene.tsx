@@ -16,16 +16,27 @@ const Scene = () => {
   const canvasDiv = useRef<HTMLDivElement | null>(null);
   const hoverDivRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef(new THREE.Scene());
-  const { setLoading } = useLoading();
+  const startIntro = useRef<(() => void) | null>(null);
+  const { isLoading, setLoading } = useLoading();
   const [isCharacterReady, setIsCharacterReady] = useState(false);
 
   useEffect(() => {
-    if (canvasDiv.current) {
-      let disposed = false;
+    if (!isLoading && isCharacterReady) startIntro.current?.();
+  }, [isLoading, isCharacterReady]);
+
+  useEffect(() => {
+    const canvas = canvasDiv.current;
+    if (canvas) {
+      const controller = new AbortController();
+      const { signal } = controller;
+      const reportProgress = (percent: number) => {
+        if (!signal.aborted) setLoading(percent);
+      };
+      reportProgress(5);
       let loadedCharacter: THREE.Object3D | null = null;
       let cleanupHover: (() => void) | undefined;
-      let rect = canvasDiv.current.getBoundingClientRect();
-      let container = { width: rect.width, height: rect.height };
+      const rect = canvas.getBoundingClientRect();
+      const container = { width: rect.width, height: rect.height };
       const aspect = container.width / container.height;
       const scene = sceneRef.current;
 
@@ -38,10 +49,7 @@ const Scene = () => {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1;
-      canvasDiv.current.querySelectorAll("canvas").forEach((canvas) => {
-        canvas.remove();
-      });
-      canvasDiv.current.appendChild(renderer.domElement);
+      canvas.appendChild(renderer.domElement);
 
       const camera = new THREE.PerspectiveCamera(14.5, aspect, 0.1, 1000);
       camera.position.z = 10;
@@ -64,14 +72,16 @@ const Scene = () => {
         }
       };
 
-      loadCharacter().then((gltf) => {
-        if (gltf && !disposed) {
+      reportProgress(10);
+      Promise.all([loadCharacter(reportProgress, signal), light.ready])
+        .then(([gltf]) => {
+          if (signal.aborted) return;
           const animations = setAnimations(gltf);
           cleanupHover = hoverDivRef.current
             ? animations.hover(gltf, hoverDivRef.current)
             : undefined;
           mixer = animations.mixer;
-          let character = gltf.scene;
+          const character = gltf.scene;
           loadedCharacter = character;
           scene.add(character);
           setIsCharacterReady(true);
@@ -80,16 +90,18 @@ const Scene = () => {
           if (window.innerWidth <= 1024) {
             animations.startBlink();
           }
-          setLoading(100);
-          setTimeout(() => {
+          startIntro.current = () => {
             light.turnOnLights();
             animations.startIntro();
-          }, 2500);
+          };
           window.addEventListener("resize", onResize);
-        }
-      }).catch(() => {
-        setLoading(100);
-      });
+          reportProgress(100);
+        })
+        .catch((error) => {
+          if (signal.aborted) return;
+          console.error("Could not load the 3D character", error);
+          reportProgress(100);
+        });
 
       let mouse = { x: 0, y: 0 },
         interpolation = { x: 0.1, y: 0.2 };
@@ -159,7 +171,8 @@ const Scene = () => {
       animate();
 
       return () => {
-        disposed = true;
+        controller.abort();
+        startIntro.current = null;
         cleanupHover?.();
         cancelAnimationFrame(frameId);
         clearTimeout(debounce);
@@ -167,16 +180,14 @@ const Scene = () => {
         renderer.dispose();
         window.removeEventListener("resize", onResize);
         document.removeEventListener("mousemove", onMouseMove);
-        if (canvasDiv.current?.contains(renderer.domElement)) {
-          canvasDiv.current.removeChild(renderer.domElement);
-        }
+        renderer.domElement.remove();
         if (landingDiv) {
           landingDiv.removeEventListener("touchstart", onTouchStart);
           landingDiv.removeEventListener("touchend", onTouchEnd);
         }
       };
     }
-  }, []);
+  }, [setLoading]);
 
   return (
     <>

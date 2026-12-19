@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { DRACOLoader, GLTF, GLTFLoader } from "three-stdlib";
+import { DRACOLoader, GLTFLoader } from "three-stdlib";
 import { setCharTimeline, setAllTimeline } from "../../utils/GsapScroll";
 import { decryptFile } from "./decrypt";
 
@@ -13,64 +13,50 @@ const setCharacter = (
   dracoLoader.setDecoderPath("/draco/");
   loader.setDRACOLoader(dracoLoader);
 
-  const loadCharacter = () => {
-    return new Promise<GLTF | null>(async (resolve, reject) => {
-      try {
-        const encryptedBlob = await decryptFile(
-          "/models/character.enc?v=2",
-          "MyCharacter12"
-        );
-        const blobUrl = URL.createObjectURL(new Blob([encryptedBlob]));
+  const loadCharacter = async (
+    onProgress: (percent: number) => void,
+    signal: AbortSignal
+  ) => {
+    try {
+      const file = new THREE.FileLoader().setResponseType("arraybuffer");
+      const data = await file.loadAsync("/models/character.enc?v=2", (event) => {
+        if (event.total > 0) {
+          onProgress(10 + Math.round(55 * Math.min(1, event.loaded / event.total)));
+        }
+      });
+      signal.throwIfAborted();
+      if (typeof data === "string") throw new Error("Expected binary model data");
+      onProgress(65);
+      const model = await decryptFile(data, "MyCharacter12");
+      signal.throwIfAborted();
+      onProgress(70);
+      const gltf = await loader.parseAsync(model, "");
+      signal.throwIfAborted();
+      onProgress(85);
+      const character = gltf.scene;
+      character.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
 
-        let character: THREE.Object3D;
-        loader.load(
-          blobUrl,
-          async (gltf) => {
-            character = gltf.scene;
-            await renderer.compileAsync(character, camera, scene);
-            character.traverse((child: any) => {
-              if (child.isMesh) {
-                const mesh = child as THREE.Mesh;
-
-                // Change clothing colors to match site theme
-                if (mesh.material) {
-                  if (mesh.name === "BODY.SHIRT") { // The shirt mesh
-                    const newMat = (mesh.material as THREE.Material).clone() as THREE.MeshStandardMaterial;
-                    newMat.color = new THREE.Color("#8B4513");
-                    mesh.material = newMat;
-                  } else if (mesh.name === "Pant") {
-                    const newMat = (mesh.material as THREE.Material).clone() as THREE.MeshStandardMaterial;
-                    newMat.color = new THREE.Color("#000000");
-                    mesh.material = newMat;
-                  }
-                }
-
-                child.castShadow = true;
-                child.receiveShadow = true;
-                mesh.frustumCulled = true;
-              }
-            });
-            resolve(gltf);
-            setCharTimeline(character, camera);
-            setAllTimeline();
-            character!.getObjectByName("footR")!.position.y = 3.36;
-            character!.getObjectByName("footL")!.position.y = 3.36;
-
-            // Monitor scale is handled by GsapScroll.ts animations
-
-            dracoLoader.dispose();
-          },
-          undefined,
-          (error) => {
-            console.error("Error loading GLTF model:", error);
-            reject(error);
-          }
-        );
-      } catch (err) {
-        reject(err);
-        console.error(err);
-      }
-    });
+        if (child.name === "BODY.SHIRT" || child.name === "Pant") {
+          const material = child.material.clone() as THREE.MeshStandardMaterial;
+          material.color.set(child.name === "BODY.SHIRT" ? "#8B4513" : "#000000");
+          child.material = material;
+        }
+        child.castShadow = true;
+        child.receiveShadow = true;
+        child.frustumCulled = true;
+      });
+      await renderer.compileAsync(character, camera, scene);
+      signal.throwIfAborted();
+      onProgress(95);
+      setCharTimeline(character, camera);
+      setAllTimeline();
+      character.getObjectByName("footR")!.position.y = 3.36;
+      character.getObjectByName("footL")!.position.y = 3.36;
+      return gltf;
+    } finally {
+      dracoLoader.dispose();
+    }
   };
 
   return { loadCharacter };
