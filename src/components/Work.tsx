@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect } from "react";
+﻿import { useState } from "react";
 import "./styles/Work.css";
 
 const icons: Record<string, string> = {
@@ -55,7 +55,7 @@ const projects: Project[] = [
     title: "Atlas Coup",
     category: "Growth tracker platform",
     description:
-      "A self-hosted productivity system — habits, tasks, goals, journal, and a Pomodoro timer all sharing one Firebase-backed dashboard. No subscriptions, just your data.",
+      "A self-hosted productivity system - habits, tasks, goals, journal, and a Pomodoro timer all sharing one Firebase-backed dashboard. No subscriptions, just your data.",
     points: [
       "Five tools in one: habit tracker, task board, goal planner, daily journal, Pomodoro",
       "Unified analytics view with streaks, completions, and progress tracking",
@@ -70,7 +70,7 @@ const projects: Project[] = [
     title: "CrawlScope",
     category: "Lightweight website auditing tool",
     description:
-      "Free, instant website auditing tool — SEO, performance, accessibility and Core Web Vitals in under 30 seconds. No signup required.",
+      "Free, instant website auditing tool - SEO, performance, accessibility and Core Web Vitals in under 30 seconds. No signup required.",
     points: [
       "50+ checks across SEO, performance, accessibility and technical health",
       "Real Lighthouse scores with Core Web Vitals (LCP, CLS, INP, TTFB)",
@@ -128,42 +128,11 @@ const projects: Project[] = [
   },
 ];
 
-const PREVIEW_W = 360;
-const PREVIEW_H = 220;
-
 const Work = () => {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [previewStyle, setPreviewStyle] = useState({ x: 0, y: 0 });
-  const sectionRef = useRef<HTMLDivElement>(null);
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-
-    let x = e.clientX + 28;
-    let y = e.clientY - PREVIEW_H / 2;
-
-    if (x + PREVIEW_W > vw - 16) x = e.clientX - PREVIEW_W - 28;
-    if (y < 16) y = 16;
-    if (y + PREVIEW_H > vh - 16) y = vh - PREVIEW_H - 16;
-
-    setPreviewStyle({ x, y });
-  };
-
-  useEffect(() => {
-    projects.forEach((p) => {
-      const img = new Image();
-      img.src = p.image;
-    });
-  }, []);
 
   return (
-    <div
-      className="work-section"
-      id="work"
-      ref={sectionRef}
-      onMouseMove={handleMouseMove}
-    >
+    <div className="work-section" id="work">
       <div className="work-container section-container">
         <div className="work-header">
           <h2>
@@ -277,26 +246,6 @@ const Work = () => {
             </a>
           ))}
         </div>
-      </div>
-
-      <div
-        className={`work-preview${hoveredIndex !== null ? " work-preview--visible" : ""}`}
-        style={{
-          left: previewStyle.x,
-          top: previewStyle.y,
-          width: PREVIEW_W,
-          height: PREVIEW_H,
-        }}
-        aria-hidden="true"
-      >
-        {projects.map((project, index) => (
-          <img
-            key={index}
-            src={project.image}
-            alt=""
-            className={`work-preview-img${hoveredIndex === index ? " work-preview-img--visible" : ""}`}
-          />
-        ))}
       </div>
     </div>
   );

@@ -115,6 +115,7 @@
   width: var(--Lsize);
   overflow: visible;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   text-align: center;
 }
 
@@ -226,25 +227,11 @@
   display: flex;
   justify-content: space-between;
   box-sizing: border-box;
-  padding: 20px 0px;
+  padding: 12px 0;
   left: 50%;
   transform: translateX(-50%);
   top: 0;
   color: var(--backgroundColor);
-}
-
-.loader-title {
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 0.2px;
-  display: flex;
-  align-items: center;
-}
-
-.loader-logo {
-  height: 28px;
-  width: auto;
-  display: block;
 }
 
 .loaderGame-container {
@@ -387,25 +374,5 @@
 
   .loading-marquee {
     font-size: 100px;
-  }
-}
-
-@media only screen and (min-width: 500px) {
-  .loading-header {
-    padding: 20px 0px;
-  }
-
-  .loader-title {
-    font-size: 16px;
-  }
-}
-
-@media only screen and (min-width: 1200px) {
-  .loading-header {
-    padding: 35px 0px;
-  }
-
-  .loader-title {
-    font-size: 18px;
   }
 }

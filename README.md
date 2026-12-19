@@ -37,12 +37,12 @@ an encrypted model pipeline with client-side decryption, and a fully responsive 
 
 ## Features
 
-- **3D Character** — fully rigged Three.js character with bone-driven animations, HDR environment lighting, and mouse-reactive movement
-- **Model Encryption** — the 3D model is stored encrypted and decrypted entirely on the client side, protecting the asset from direct download
-- **GSAP Animations** — scroll-triggered section transitions, split text reveals, and initial load effects throughout the page
-- **Custom Cursor** — fully custom cursor with hover state changes and link interaction effects
-- **Responsive Design** — optimized layout for both desktop and mobile with a dedicated mobile still for the 3D character
-- **Loading Screen** — managed loading state via React context that gates the main content until all assets are ready
+- **3D Character** - fully rigged Three.js character with bone-driven animations, HDR environment lighting, and mouse-reactive movement
+- **Model Encryption** - the 3D model is stored encrypted and decrypted entirely on the client side, protecting the asset from direct download
+- **GSAP Animations** - scroll-triggered section transitions, split text reveals, and initial load effects throughout the page
+- **Custom Cursor** - fully custom cursor with hover state changes and link interaction effects
+- **Responsive Design** - optimized layout for both desktop and mobile with a dedicated mobile still for the 3D character
+- **Loading Screen** - managed loading state via React context that gates the main content until all assets are ready
 
 ---
 

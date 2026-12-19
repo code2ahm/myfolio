@@ -3,7 +3,7 @@
   max-width: var(--cMaxWidth);
   width: var(--cWidth);
   justify-content: space-between;
-  padding: 20px 0px;
+  padding: 12px 0;
   margin-bottom: -100px;
   box-sizing: border-box;
   position: fixed;
@@ -40,34 +40,7 @@
   letter-spacing: 1px;
   font-weight: 500;
 }
-.navbar-title {
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 0.2px;
-  display: flex;
-  align-items: center;
-}
-
-.navbar-logo {
-  height: 32px;
-  width: auto;
-}
-
 @media only screen and (min-width: 500px) {
-  .navbar-logo {
-    height: 36px;
-  }
-}
-
-@media only screen and (min-width: 1200px) {
-  .navbar-logo {
-    height: 40px;
-  }
-}
-@media only screen and (min-width: 500px) {
-  .header {
-    padding: 20px 0px;
-  }
   .header ul {
     flex-direction: row;
     align-items: center;
@@ -88,9 +61,6 @@
   }
 }
 @media only screen and (min-width: 1200px) {
-  .header {
-    padding: 35px 0px;
-  }
   .header ul {
     column-gap: 80px;
     font-size: 16px;

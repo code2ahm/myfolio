@@ -31,7 +31,7 @@ const Career = () => {
             <div className="career-info-in">
               <div className="career-role">
                 <h4>Backend Developer</h4>
-                <h5>ASE — Aadil Sir's Endeavours</h5>
+                <h5>ASE - Aadil Sir's Endeavours</h5>
               </div>
               <h3>2026</h3>
             </div>
