@@ -1,4 +1,7 @@
-﻿import { useState } from "react";
+﻿import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { FaGithub } from "react-icons/fa";
+import { MdAdd, MdArrowBack, MdArrowForward, MdArrowOutward, MdClose } from "react-icons/md";
+import type { WorkMonitor } from "./utils/workMonitor";
 import "./styles/Work.css";
 
 const icons: Record<string, string> = {
@@ -30,7 +33,8 @@ const iconMap: Record<string, string> = {
   HTML5: icons.html5,
   CSS3: icons.css3,
   Firebase: icons.firebase,
-  Vite: icons.vite,
+  // Keep gradient references separate from the keyboard's inline Vite logo.
+  Vite: icons.vite.replace(/paint([01])_linear/g, "work-vite-$1"),
   Python: icons.python,
   Puppeteer: icons.puppeteer,
   Lighthouse: icons.lighthouse,
@@ -47,6 +51,7 @@ type Project = {
   tools: string[];
   image: string;
   link: string;
+  source: string;
   year: string;
 };
 
@@ -64,6 +69,7 @@ const projects: Project[] = [
     tools: ["React.js", "Firebase", "JavaScript", "Tailwind CSS", "Framer Motion", "Vite"],
     image: "/images/atlscoup.png",
     link: "https://atlscoup.web.app",
+    source: "https://github.com/code2ahm/atlascoup",
     year: "2026 (Latest)",
   },
   {
@@ -79,6 +85,7 @@ const projects: Project[] = [
     tools: ["Next.js", "TypeScript", "Lighthouse", "Puppeteer", "Cheerio", "Framer Motion", "Tailwind CSS"],
     image: "/images/crawlscope.png",
     link: "https://crawlscope.vercel.app",
+    source: "https://github.com/code2ahm/crawlscope",
     year: "2026",
   },
   {
@@ -94,6 +101,7 @@ const projects: Project[] = [
     tools: ["React.js", "Firebase", "JavaScript", "HTML5", "CSS3"],
     image: "/images/aseapp.png",
     link: "https://ase-kashmir.web.app",
+    source: "https://github.com/code2ahm/aseapp",
     year: "2026",
   },
   {
@@ -109,6 +117,7 @@ const projects: Project[] = [
     tools: ["Python", "Discord"],
     image: "/images/assisterbot.png",
     link: "https://assisterbot.xyz",
+    source: "https://github.com/code2ahm/assister",
     year: "2025",
   },
   {
@@ -124,130 +133,188 @@ const projects: Project[] = [
     tools: ["React", "Vite", "HTML5", "CSS3", "JavaScript"],
     image: "/images/dcodie.png",
     link: "https://dcodefuture.com",
+    source: "https://github.com/code2ahm/dcodeweb",
     year: "2023",
   },
 ];
 
+const number = (index: number) => String(index + 1).padStart(2, "0");
+
+function ProjectLinks({ project }: { project: Project }) {
+  return (
+    <>
+      <a href={project.link} target="_blank" rel="noopener noreferrer" data-cursor="disable">
+        Live site <MdArrowOutward aria-hidden="true" />
+      </a>
+      <a href={project.source} target="_blank" rel="noopener noreferrer" data-cursor="disable">
+        <FaGithub aria-hidden="true" /> GitHub
+      </a>
+    </>
+  );
+}
+
 const Work = () => {
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [index, setIndex] = useState(0);
+  const project = projects[index];
+  const display = useRef<HTMLDivElement>(null);
+  const monitor = useRef<WorkMonitor | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const hoverTimer = useRef<number>();
+  const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
+
+  useEffect(() => {
+    const element = display.current!;
+    let disposed = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      import("./utils/workMonitor").then(({ createMonitor }) => {
+        if (!disposed) monitor.current = createMonitor(element);
+      }).catch((error) => console.warn("Using the static project preview", error));
+    }, { rootMargin: "500px 0px" });
+    observer.observe(element);
+    return () => {
+      window.clearTimeout(hoverTimer.current);
+      disposed = true;
+      observer.disconnect();
+      monitor.current?.dispose();
+      monitor.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    monitor.current?.select(index);
+  }, [index]);
+
+  function step(direction: number) {
+    setIndex((value) => (value + direction + projects.length) % projects.length);
+  }
+
+  function startSwipe(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || event.button !== 0) return;
+    swipe.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function endSwipe(event: PointerEvent<HTMLDivElement>) {
+    const start = swipe.current;
+    if (!start || event.pointerId !== start.id) return;
+    swipe.current = null;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) > Math.max(36, Math.abs(dy) * 1.5)) step(dx < 0 ? 1 : -1);
+  }
+
+  function openProject(next: number) {
+    window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = undefined;
+    setIndex(next);
+    dialog.current?.showModal();
+    dialog.current?.scrollTo(0, 0);
+  }
 
   return (
-    <div className="work-section" id="work">
+    <section className="work-section" id="work" aria-labelledby="work-title">
       <div className="work-container section-container">
         <div className="work-header">
-          <h2>
-            My <span>Work</span>
-          </h2>
-          <a
-            href="/projects"
-            className="work-all-projects"
-            data-cursor="disable"
-          >
-            <span>View all projects</span>
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M7 17L17 7M17 7H7M17 7V17"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+          <h2 id="work-title">My <span>Work</span></h2>
+          <a href="/projects" className="work-all-projects" data-cursor="disable">
+            View all projects <MdArrowOutward aria-hidden="true" />
           </a>
         </div>
 
-        <div className="work-list">
-          {projects.map((project, index) => (
-            <a
-              key={index}
-              href={project.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`work-item${hoveredIndex === index ? " work-item--active" : ""}${hoveredIndex !== null && hoveredIndex !== index ? " work-item--dimmed" : ""}`}
-              onMouseEnter={() => setHoveredIndex(index)}
-              onMouseLeave={() => setHoveredIndex(null)}
-              data-cursor="disable"
-            >
-              <span className="work-item-index">
-                {String(index + 1).padStart(2, "0")}
-              </span>
+        <div className="work-showcase">
+          <div className="work-list">
+            {projects.map((item, i) => (
+              <button type="button" key={item.title} className="work-item"
+                aria-current={index === i} aria-haspopup="dialog" data-cursor="disable"
+                onPointerMove={(e) => {
+                  if (e.pointerType !== "mouse" || dialog.current?.open || index === i || hoverTimer.current) return;
+                  hoverTimer.current = window.setTimeout(() => {
+                    hoverTimer.current = undefined;
+                    setIndex(i);
+                  }, 55);
+                }}
+                onPointerLeave={() => {
+                  window.clearTimeout(hoverTimer.current);
+                  hoverTimer.current = undefined;
+                }}
+                onFocus={() => setIndex(i)}
+                onClick={() => openProject(i)}>
+                <span className="work-index">{number(i)}</span>
+                <span>
+                  <strong>{item.title}</strong>
+                  <span className="work-category">{item.category}</span>
+                </span>
+                <MdAdd aria-hidden="true" />
+              </button>
+            ))}
+          </div>
 
-              <div className="work-item-body">
-                <div className="work-item-top">
-                  <h3 className="work-item-title">{project.title}</h3>
-                  <span className="work-item-year">{project.year}</span>
-                </div>
-                <p className="work-item-category">{project.category}</p>
-
-                <div className="work-item-dropdown">
-                  <div className="work-item-dropdown-inner">
-                    <div className="work-item-dropdown-flex">
-                      <div className="work-item-dropdown-image">
-                        <img src={project.image} alt={project.title} loading="lazy" />
-                      </div>
-                      <div className="work-item-dropdown-content">
-                        <p className="work-item-desc">{project.description}</p>
-                        <span className="work-item-subtitle">Key points</span>
-                        <ul className="work-item-points">
-                          {project.points.map((point) => (
-                            <li key={point}>
-                              <span className="work-item-bullet" />
-                              {point}
-                            </li>
-                          ))}
-                        </ul>
-                        <span className="work-item-subtitle">Tech used</span>
-                        <div className="work-item-tags">
-                          {project.tools.map((tool) => {
-                            const svg = iconMap[tool];
-                            return svg ? (
-                              <span
-                                key={tool}
-                                className="work-item-tag-icon"
-                                title={tool}
-                                dangerouslySetInnerHTML={{ __html: svg }}
-                              />
-                            ) : (
-                              <span className="work-item-tag" key={tool}>
-                                {tool}
-                              </span>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="work-item-image-mobile">
-                  <img src={project.image} alt={project.title} loading="lazy" />
-                </div>
+          <div className="work-viewer">
+            <div className="work-monitor" ref={display} data-cursor="disable"
+              onPointerDown={startSwipe} onPointerUp={endSwipe}
+              onPointerCancel={() => { swipe.current = null; }}>
+              <div className="work-screen">
+                {projects.map((item, i) => (
+                  <img key={item.image} src={item.image} draggable={false}
+                    loading="lazy" decoding="async" alt={`${item.title} preview`}
+                    aria-hidden={index !== i} />
+                ))}
               </div>
-
-              <div className="work-item-arrow" aria-hidden="true">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M7 17L17 7M17 7H7M17 7V17"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+              <canvas aria-hidden="true" />
+            </div>
+            <div className="work-selector">
+              <button type="button" aria-label="Previous project" onClick={() => step(-1)} data-cursor="disable">
+                <MdArrowBack />
+              </button>
+              <div aria-live="polite" aria-atomic="true">
+                <span className="work-index">{number(index)} / {projects.length.toString().padStart(2, "0")}</span>
+                <strong>{project.title}</strong>
+                <span className="work-category">{project.category}</span>
               </div>
-            </a>
-          ))}
+              <button type="button" aria-label="Next project" onClick={() => step(1)} data-cursor="disable">
+                <MdArrowForward />
+              </button>
+            </div>
+            <div className="work-links">
+              <button type="button" aria-haspopup="dialog" onClick={() => openProject(index)} data-cursor="disable">
+                Details <MdAdd aria-hidden="true" />
+              </button>
+              <ProjectLinks project={project} />
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+
+      <dialog className="work-dialog" ref={dialog} aria-labelledby="work-project-title"
+        onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
+        <article>
+          <button type="button" className="work-close" aria-label="Close project details"
+            onClick={() => dialog.current?.close()} data-cursor="disable"><MdClose /></button>
+          <div className="work-cover">
+            <div className="work-meta">Project {number(index)} <span>{project.year}</span></div>
+            <img src={project.image} alt={project.title + " preview"} loading="lazy" />
+          </div>
+          <div className="work-story">
+            <span className="work-kind">{project.category}</span>
+            <h3 id="work-project-title">{project.title}</h3>
+            <p>{project.description}</p>
+            <ul>{project.points.map((point) => <li key={point}>{point}</li>)}</ul>
+            <div className="work-links"><ProjectLinks project={project} /></div>
+          </div>
+          <div className="work-tools">
+            <h4>Built with</h4>
+            {project.tools.map((tool) => (
+              <span key={tool}>
+                {iconMap[tool] && <i aria-hidden="true" dangerouslySetInnerHTML={{ __html: iconMap[tool] }} />}
+                {tool}
+              </span>
+            ))}
+          </div>
+        </article>
+      </dialog>
+    </section>
   );
 };
 

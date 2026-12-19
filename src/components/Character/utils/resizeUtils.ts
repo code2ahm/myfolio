@@ -3,7 +3,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   setCharTimeline,
   setAllTimeline,
-  setWorkTimeline,
 } from "../../utils/GsapScroll";
 
 export default function handleResize(
@@ -27,5 +26,4 @@ export default function handleResize(
   });
   setCharTimeline(character, camera);
   setAllTimeline();
-  setWorkTimeline();
 }
