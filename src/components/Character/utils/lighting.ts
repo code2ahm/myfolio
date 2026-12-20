@@ -29,12 +29,15 @@ const setLighting = (scene: THREE.Scene) => {
     })
     .catch((error) => console.error("Could not load environment lighting", error));
 
-  function setPointLight(screenLight: any) {
-    if (screenLight.material.opacity > 0.9) {
-      pointLight.intensity = screenLight.material.emissiveIntensity * 20;
-    } else {
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  function setPointLight(screen: THREE.MeshStandardMaterial | undefined, speed: number, time: number) {
+    if (!screen || !screen.opacity) {
       pointLight.intensity = 0;
+      return;
     }
+    const glow = motion.matches ? 4 : 3.2 + speed + 0.28 * Math.sin(time * 2.6);
+    screen.emissiveIntensity = glow;
+    pointLight.intensity = glow * 20 * THREE.MathUtils.smoothstep(screen.opacity, 0.3, 1);
   }
   const duration = 2;
   const ease = "power2.inOut";

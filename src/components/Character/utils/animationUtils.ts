@@ -3,59 +3,48 @@ import { GLTF } from "three-stdlib";
 import { eyebrowBoneNames, typingBoneNames } from "../../../data/boneData";
 
 const setAnimations = (gltf: GLTF) => {
-  let character = gltf.scene;
-  let mixer = new THREE.AnimationMixer(character);
-  if (gltf.animations) {
-    const introClip = gltf.animations.find(
-      (clip) => clip.name === "introAnimation"
-    );
-    const introAction = mixer.clipAction(introClip!);
+  const mixer = new THREE.AnimationMixer(gltf.scene);
+  const intro = gltf.animations.find(clip => clip.name === "introAnimation");
+  const introAction = intro && mixer.clipAction(intro);
+  if (introAction) {
     introAction.setLoop(THREE.LoopOnce, 1);
     introAction.clampWhenFinished = true;
     introAction.play();
-    const clipNames = ["key1", "key2", "key5", "key6"];
-    clipNames.forEach((name) => {
-      const clip = THREE.AnimationClip.findByName(gltf.animations, name);
-      if (clip) {
-        const action = mixer?.clipAction(clip);
-        action!.play();
-        action!.timeScale = 1.2;
-      } else {
-        console.error(`Animation "${name}" not found`);
-      }
-    });
-    let typingAction: THREE.AnimationAction | null = null;
-    typingAction = createBoneAction(gltf, mixer, "typing", typingBoneNames);
-    if (typingAction) {
-      typingAction.enabled = true;
-      typingAction.play();
-      typingAction.timeScale = 1.2;
-    }
   }
+
+  const typing = createBoneAction(gltf, mixer, "typing", typingBoneNames);
+  const hands = typing ? [typing] : [];
+  for (const name of ["key1", "key2", "key5", "key6"]) {
+    const clip = THREE.AnimationClip.findByName(gltf.animations, name);
+    if (clip) hands.push(mixer.clipAction(clip));
+  }
+  hands.forEach(action => action.play());
+
+  const blink = gltf.animations.find(clip => clip.name === "Blink");
+  const eyelids = blink && mixer.clipAction(blink).setLoop(THREE.LoopOnce, 1);
+  let nextBlink = Infinity;
+
   function startIntro() {
-    const introClip = gltf.animations.find(
-      (clip) => clip.name === "introAnimation"
-    );
-    const introAction = mixer.clipAction(introClip!);
-    introAction.clampWhenFinished = true;
-    introAction.reset().play();
-    setTimeout(() => {
-      startBlink();
-    }, 2500);
+    introAction?.reset().play();
+    nextBlink = mixer.time + 2.5;
   }
 
-  function startBlink() {
-    const blink = gltf.animations.find((clip) => clip.name === "Blink");
-    if (!blink) return;
-
-    const blinkAction = mixer.clipAction(blink);
-    if (blinkAction.isRunning()) return;
-
-    blinkAction.reset().play().fadeIn(0.5);
+  function update(delta: number) {
+    const t = mixer.time;
+    // Change the rhythm without letting fingers drift away from key presses.
+    const burst = THREE.MathUtils.smoothstep(Math.sin(t * 1.6) + 0.4 * Math.sin(t * 2.9), -1.3, -0.48);
+    const speed = 0.22 + burst * (0.96 + 0.12 * Math.sin(t * 3.4));
+    for (const action of hands) action.timeScale = speed;
+    if (eyelids && t >= nextBlink) {
+      eyelids.reset().play();
+      nextBlink = t + eyelids.getClip().duration + 1.8 + Math.random() * 3.2;
+    }
+    mixer.update(delta);
+    return speed;
   }
 
   function hover(gltf: GLTF, hoverDiv: HTMLDivElement) {
-    let eyeBrowUpAction = createBoneAction(
+    const eyeBrowUpAction = createBoneAction(
       gltf,
       mixer,
       "browup",
@@ -90,7 +79,7 @@ const setAnimations = (gltf: GLTF) => {
       hoverDiv.removeEventListener("mouseleave", onLeaveFace);
     };
   }
-  return { mixer, startIntro, startBlink, hover };
+  return { startIntro, update, hover, dispose: () => mixer.stopAllAction() };
 };
 
 const createBoneAction = (

@@ -4,12 +4,7 @@ import setCharacter from "./utils/character";
 import setLighting from "./utils/lighting";
 import { useLoading } from "../../context/LoadingProvider";
 import handleResize from "./utils/resizeUtils";
-import {
-  handleMouseMove,
-  handleTouchEnd,
-  handleHeadRotation,
-  handleTouchMove,
-} from "./utils/mouseUtils";
+import { createHeadMotion } from "./utils/mouseUtils";
 import setAnimations from "./utils/animationUtils";
 
 const Scene = () => {
@@ -58,8 +53,8 @@ const Scene = () => {
       camera.updateProjectionMatrix();
 
       let headBone: THREE.Object3D | null = null;
-      let screenLight: any | null = null;
-      let mixer: THREE.AnimationMixer;
+      let screenLight: THREE.MeshStandardMaterial | undefined;
+      let animations: ReturnType<typeof setAnimations> | undefined;
 
       const clock = new THREE.Clock();
 
@@ -76,23 +71,23 @@ const Scene = () => {
       Promise.all([loadCharacter(reportProgress, signal), light.ready])
         .then(([gltf]) => {
           if (signal.aborted) return;
-          const animations = setAnimations(gltf);
+          animations = setAnimations(gltf);
           cleanupHover = hoverDivRef.current
             ? animations.hover(gltf, hoverDivRef.current)
             : undefined;
-          mixer = animations.mixer;
           const character = gltf.scene;
           loadedCharacter = character;
           scene.add(character);
+          renderer.render(scene, camera);
           setIsCharacterReady(true);
           headBone = character.getObjectByName("spine006") || null;
-          screenLight = character.getObjectByName("screenlight") || null;
-          if (window.innerWidth <= 1024) {
-            animations.startBlink();
+          const screen = character.getObjectByName("screenlight");
+          if (screen instanceof THREE.Mesh && screen.material instanceof THREE.MeshStandardMaterial) {
+            screenLight = screen.material;
           }
           startIntro.current = () => {
             light.turnOnLights();
-            animations.startIntro();
+            animations?.startIntro();
           };
           window.addEventListener("resize", onResize);
           reportProgress(100);
@@ -103,68 +98,18 @@ const Scene = () => {
           reportProgress(100);
         });
 
-      let mouse = { x: 0, y: 0 },
-        interpolation = { x: 0.1, y: 0.2 };
-      let lastTouchAt = 0;
-
-      const onMouseMove = (event: MouseEvent) => {
-        handleMouseMove(event, (x, y) => (mouse = { x, y }));
-      };
-      let debounce: number | undefined;
-      const onTouchStart = (event: TouchEvent) => {
-        lastTouchAt = performance.now();
-        const element = event.target as HTMLElement;
-        debounce = setTimeout(() => {
-          element?.addEventListener("touchmove", (e: TouchEvent) => {
-            lastTouchAt = performance.now();
-            handleTouchMove(e, (x, y) => (mouse = { x, y }));
-          });
-        }, 200);
-      };
-
-      const onTouchEnd = () => {
-        handleTouchEnd((x, y, interpolationX, interpolationY) => {
-          mouse = { x, y };
-          interpolation = { x: interpolationX, y: interpolationY };
-        });
-      };
-
-      document.addEventListener("mousemove", onMouseMove);
-      const landingDiv = document.getElementById("landingDiv");
-      if (landingDiv) {
-        landingDiv.addEventListener("touchstart", onTouchStart);
-        landingDiv.addEventListener("touchend", onTouchEnd);
-      }
+      const moveHead = hoverDivRef.current
+        ? createHeadMotion(hoverDivRef.current, signal)
+        : undefined;
       let frameId = 0;
       const animate = () => {
         frameId = requestAnimationFrame(animate);
         if (document.hidden) return;
-        const elapsed = performance.now() / 1000;
-        const shouldUseMobileIdle =
-          window.innerWidth <= 1024 && performance.now() - lastTouchAt > 2500;
-
-        if (shouldUseMobileIdle) {
-          mouse = {
-            x: Math.sin(elapsed * 0.75) * 0.42,
-            y: Math.sin(elapsed * 0.45) * 0.08,
-          };
-          interpolation = { x: 0.055, y: 0.055 };
-        }
-
-        const delta = clock.getDelta();
-        if (mixer) {
-          mixer.update(delta);
-        }
-        if (headBone) {
-          handleHeadRotation(
-            headBone,
-            mouse.x,
-            mouse.y,
-            interpolation.x,
-            interpolation.y,
-            THREE.MathUtils.lerp
-          );
-          light.setPointLight(screenLight);
+        const delta = Math.min(clock.getDelta(), 0.08);
+        if (animations) {
+          const typingSpeed = animations.update(delta);
+          if (headBone) moveHead?.(headBone, delta);
+          light.setPointLight(screenLight, typingSpeed, clock.elapsedTime);
         }
         renderer.render(scene, camera);
       };
@@ -175,16 +120,11 @@ const Scene = () => {
         startIntro.current = null;
         cleanupHover?.();
         cancelAnimationFrame(frameId);
-        clearTimeout(debounce);
+        animations?.dispose();
         scene.clear();
         renderer.dispose();
         window.removeEventListener("resize", onResize);
-        document.removeEventListener("mousemove", onMouseMove);
         renderer.domElement.remove();
-        if (landingDiv) {
-          landingDiv.removeEventListener("touchstart", onTouchStart);
-          landingDiv.removeEventListener("touchend", onTouchEnd);
-        }
       };
     }
   }, [setLoading]);
