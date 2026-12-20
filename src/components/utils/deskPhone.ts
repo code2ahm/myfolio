@@ -145,8 +145,8 @@ export function createPhone(stage: HTMLDivElement): DeskPhone {
     if (!width || !height) return;
     unit = Math.min(width / 8.35, height / 7.25);
     stage.style.setProperty("--dial-unit", unit + "px");
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.setSize(width, height, false);
+    const cap = matchMedia("(pointer: coarse)").matches ? 1.5 : 2;
+    renderer.setDrawingBufferSize(width, height, Math.min(devicePixelRatio, cap));
     camera.right = width / unit / 2;
     camera.left = -camera.right;
     camera.top = height / unit / 2;

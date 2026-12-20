@@ -5,6 +5,7 @@ import gsap from "gsap";
 const Cursor = () => {
   const cursorRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    if (!matchMedia("(any-hover: hover)").matches) return;
     let iconGroup: HTMLElement | null = null;
     const cursor = cursorRef.current!;
     const mousePos = { x: 0, y: 0 };

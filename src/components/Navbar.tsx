@@ -43,7 +43,10 @@ const Navbar = () => {
       element.addEventListener("click", onClick);
       cleanupLinks.push(() => element.removeEventListener("click", onClick));
     });
+    let lastWidth = window.innerWidth;
     const onResize = () => {
+      if (window.innerWidth <= 1024 && window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
       ScrollSmoother.refresh(true);
     };
     window.addEventListener("resize", onResize);

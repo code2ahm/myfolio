@@ -70,6 +70,9 @@ const Scene = () => {
 
       const onResize = () => {
         if (loadedCharacter) {
+          // Mobile browser chrome can resize the viewport on every scroll.
+          if (window.innerWidth <= 1024 && canvas.clientWidth === renderer.domElement.clientWidth &&
+              canvas.clientHeight === renderer.domElement.clientHeight) return;
           handleResize(renderer, camera, canvasDiv, loadedCharacter);
         }
       };
@@ -95,6 +98,8 @@ const Scene = () => {
           startIntro.current = () => {
             light.turnOnLights();
             animations?.startIntro();
+            started = true;
+            syncLoop();
           };
           window.addEventListener("resize", onResize);
           reportProgress(100);
@@ -108,10 +113,19 @@ const Scene = () => {
       const moveHead = hoverDivRef.current
         ? createHeadMotion(hoverDivRef.current, signal)
         : undefined;
-      let frameId = 0;
-      const animate = () => {
+      let frameId = 0, started = false, visible = false;
+      let previous = 0, slowFrames = 0, samples = 0;
+      const animate = (time: number) => {
         frameId = requestAnimationFrame(animate);
-        if (document.hidden) return;
+        // Reduce pixel work only after sustained missed frames, not a single long task.
+        if (previous && window.innerWidth <= 1024 && renderer.getPixelRatio() > 1) {
+          if (time - previous > 25) slowFrames++;
+          if (++samples === 40) {
+            if (slowFrames >= 24) renderer.setPixelRatio(1);
+            samples = slowFrames = 0;
+          }
+        }
+        previous = time;
         const delta = Math.min(clock.getDelta(), 0.08);
         if (animations) {
           const typingSpeed = animations.update(delta);
@@ -120,10 +134,24 @@ const Scene = () => {
         }
         renderer.render(scene, camera);
       };
-      animate();
+      function syncLoop() {
+        if (started && visible && !document.hidden) {
+          if (!frameId) frameId = requestAnimationFrame(animate);
+        } else {
+          cancelAnimationFrame(frameId);
+          frameId = previous = 0;
+        }
+      }
+      const visibility = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        syncLoop();
+      }, { rootMargin: "64px" });
+      visibility.observe(canvas);
+      document.addEventListener("visibilitychange", syncLoop, { signal });
 
       return () => {
         controller.abort();
+        visibility.disconnect();
         startIntro.current = null;
         cleanupHover?.();
         cancelAnimationFrame(frameId);

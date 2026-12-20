@@ -123,8 +123,8 @@ export function createMonitor(element: HTMLDivElement): WorkMonitor {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     // Supersample the angled panel even on standard-density desktop displays.
-    renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio, 2), 3, 2048 / width));
-    renderer.setSize(width, height, false);
+    const cap = matchMedia("(pointer: coarse)").matches ? 2 : 3;
+    renderer.setDrawingBufferSize(width, height, Math.min(Math.max(window.devicePixelRatio, 2), cap, 2048 / width));
     requestDraw();
   }
 
