@@ -18,9 +18,8 @@ export default function handleResize(
   renderer.setSize(width, height);
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
-  const workTrigger = ScrollTrigger.getById("work");
   ScrollTrigger.getAll().forEach((trigger) => {
-    if (trigger !== workTrigger && trigger.vars.id !== "techstack") {
+    if (!["work", "techstack", "contact"].includes(trigger.vars.id || "")) {
       trigger.kill();
     }
   });
