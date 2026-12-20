@@ -183,6 +183,8 @@ export function createArchive(canvas: HTMLCanvasElement, slots: HTMLElement[]) {
   const smooth = THREE.MathUtils.smoothstep;
   function render() {
     frame = 0;
+    if (state.index || !w || !h) return;
+    const origin = canvas.getBoundingClientRect();
     const p = state.phase;
     const align = smooth(p, 0, 0.53);
     const insert = smooth(p, 0.52, 1);
@@ -202,8 +204,8 @@ export function createArchive(canvas: HTMLCanvasElement, slots: HTMLElement[]) {
       const dim = state.stack ? 0.74 : 0.83;
       const width = Math.min(rect.width, rect.height) * dim;
       const rise = state.index ? 0 : lift;
-      const x = rect.left + rect.width / 2 - w / 2 + rank * width * 0.065;
-      const y = h / 2 - rect.top - rect.height / 2 + rise * 11 + rank * width * 0.05;
+      const x = rect.left - origin.left + rect.width / 2 - w / 2 + rank * width * 0.065;
+      const y = h / 2 + origin.top - rect.top - rect.height / 2 + rise * 11 + rank * width * 0.05;
       const pitch = -0.23 + rise * (0.20 + dy) + intro * 0.5;
       const angle = rank * -0.12 + (i % 2 ? 0.15 : -0.15) * (1 - rise);
       const radius = mix(width * (1 + rise * 0.085), size, align);
@@ -221,22 +223,25 @@ export function createArchive(canvas: HTMLCanvasElement, slots: HTMLElement[]) {
     w = canvas.clientWidth;
     h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 1.5), 2, 2400 / Math.max(w, h)));
-    renderer.setSize(w, h, false);
+    const ratio = Math.min(Math.max(devicePixelRatio, 1.5), 2, 2400 / Math.max(w, h));
+    renderer.setDrawingBufferSize(w, h, ratio);
     camera.left = -w / 2;
     camera.right = w / 2;
     camera.top = h / 2;
     camera.bottom = -h / 2;
     camera.updateProjectionMatrix();
-    redraw();
+    // Resizing clears WebGL. Repaint before the browser can present a blank frame.
+    cancelAnimationFrame(frame);
+    render();
   }
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
-  window.addEventListener("scroll", redraw, { passive: true });
   resize();
   // Compile the reader and upload the printed labels before the loader exits.
+  drive.visible = true;
   drive.scale.setScalar(1);
   renderer.render(scene, camera);
+  render();
   return {
     layout(stack: boolean, current: number, index: boolean) {
       const changed = state.current !== current;
@@ -273,7 +278,6 @@ export function createArchive(canvas: HTMLCanvasElement, slots: HTMLElement[]) {
     },
     dispose() {
       observer.disconnect();
-      window.removeEventListener("scroll", redraw);
       gsap.killTweensOf([state, ...disks]);
       cancelAnimationFrame(frame);
       const materials = new Set<THREE.Material>();

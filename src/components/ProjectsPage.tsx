@@ -266,7 +266,6 @@ export default function ProjectsPage() {
       <Cursor />
       <Navbar />
       <SocialIcons />
-      <canvas className="archive-canvas" ref={canvas} aria-hidden="true" />
       <div className="archive-shell">
         <a className="archive-back archive-mono" data-cursor="disable" href="/#work"><MdArrowBack /> Back to work</a>
         <header className="archive-heading">
@@ -306,6 +305,7 @@ export default function ProjectsPage() {
               step(dx < 0 ? 1 : -1);
             }
           }}>
+          <canvas className="archive-canvas" ref={canvas} aria-hidden="true" />
           {projects.map((p,i) => (
             <button key={p.slug} className="archive-disk" style={tint(i)} data-cursor="disable"
               hidden={stack && i !== current} aria-label={"Open " + p.name} onClick={e => open(i,e)}

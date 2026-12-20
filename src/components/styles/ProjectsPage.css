@@ -33,10 +33,11 @@ main.archive-main { opacity: 1; }
   padding: clamp(76px, 9vh, 120px) 0 46px;
 }
 .archive-canvas {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  top: -48px;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: calc(100% + 96px);
   z-index: 4;
   pointer-events: none;
   filter: drop-shadow(0 13px 12px #02050abb);
@@ -86,6 +87,7 @@ main.archive-main { opacity: 1; }
 .archive-controls .drive-audio { padding: 0; margin-left: 9px; }
 .archive-strip { padding: 14px 0; border-top: 1px solid var(--rule); }
 .archive-shelf {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   background-image: radial-gradient(#adcce222 .8px, transparent 1px);
@@ -222,7 +224,12 @@ main.archive-main { opacity: 1; }
 .archive-index small, .archive-index button:hover, .archive-index a:hover { color: var(--disk-color); }
 .archive-index a { justify-content: center; width: 46px; height: 46px; font-size: 20px; }
 body:has(.study[open], .projects-page[data-busy="true"]) { overflow: hidden; }
-.projects-page[data-busy="true"] .archive-canvas { z-index: 12000; }
+.projects-page[data-busy="true"] .archive-canvas {
+  position: fixed;
+  inset: 0;
+  height: 100%;
+  z-index: 12000;
+}
 .archive-reading {
   position: fixed;
   inset: 0;
