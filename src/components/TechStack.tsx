@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { MdVolumeOff, MdVolumeUp, MdArrowOutward } from "react-icons/md";
+import { MdVolumeOff, MdVolumeUp, MdArrowOutward, MdArrowBack, MdArrowForward } from "react-icons/md";
 import { icons } from "./stackIcons";
 import { useStartupScene } from "./utils/useStartupScene";
 import "./styles/Techstack.css";
@@ -215,6 +215,14 @@ const TechStack = () => {
     setSound(!sound);
   }
 
+  function selectTool(index: number) {
+    const next = (index + tools.length) % tools.length;
+    setSelected(next);
+    setPreview(null);
+    board.current?.press(next);
+    if (sound && audio.current) playSwitch(audio.current);
+  }
+
   return (
     <section
       className="techstack section-container"
@@ -266,12 +274,7 @@ const TechStack = () => {
                   setPreview(index);
               }}
               onBlur={() => setPreview(null)}
-              onClick={() => {
-                setSelected(index);
-                setPreview(null);
-                board.current?.press(index);
-                if (sound && audio.current) playSwitch(audio.current);
-              }}
+              onClick={() => selectTool(index)}
             >
               <span
                 aria-hidden="true"
@@ -282,15 +285,35 @@ const TechStack = () => {
             </button>
           ))}
         </div>
-        <div className="stack-info" aria-live="polite" aria-atomic="true">
-          <div className="stack-category">
-            <span>{tool.category}</span>
-            <span>
-              {String(active + 1).padStart(2, "0")} / {tools.length}
-            </span>
+        <div className="stack-info">
+          <div
+            className="stack-browse"
+            data-cursor="disable"
+            onMouseDown={(event) => event.preventDefault()}
+            onPointerDown={(event) => {
+              // Keep a tap on its original arrow while smooth scrolling settles.
+              if (event.target instanceof HTMLButtonElement && event.button === 0) {
+                event.target.setPointerCapture(event.pointerId);
+              }
+            }}
+          >
+            <button type="button" aria-label="Previous technology" onClick={() => selectTool(selected - 1)}>
+              <MdArrowBack />
+            </button>
+            <button type="button" aria-label="Next technology" onClick={() => selectTool(selected + 1)}>
+              <MdArrowForward />
+            </button>
           </div>
-          <h3>{tool.name}</h3>
-          <p>{tool.description}</p>
+          <div aria-live="polite" aria-atomic="true">
+            <div className="stack-category">
+              <span>{tool.category}</span>
+              <span>
+                {String(active + 1).padStart(2, "0")} / {tools.length}
+              </span>
+            </div>
+            <h3>{tool.name}</h3>
+            <p>{tool.description}</p>
+          </div>
           {tool.projects && (
             <div className="stack-projects">
               <strong>Used in</strong>

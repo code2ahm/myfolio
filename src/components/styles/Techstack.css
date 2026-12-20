@@ -240,41 +240,89 @@
   }
 }
 
+.stack-browse { display: none; }
+
 @media (max-width: 599px) {
-  .stack-board {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    aspect-ratio: 0.81;
-    width: calc(100% - 16px);
+  .stack-heading, .stack-layout {
     margin-right: 16px;
-    max-width: 390px;
+  }
+  .stack-heading h2 {
+    font-size: clamp(28px, 8.5vw, 40px);
+    letter-spacing: -.045em;
+  }
+  .stack-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    margin-top: 18px;
+  }
+  .stack-board {
+    aspect-ratio: 1.79;
+    width: 100%;
+    max-width: 480px;
     justify-self: center;
   }
 
-  .stack-key:nth-last-child(-n+2) {
-    grid-column: span 2;
-    aspect-ratio: 2;
+  .stack-board canvas, .stack-symbol {
+    filter: none;
+  }
+  .stack-symbol {
+    width: clamp(23px, calc(var(--unit, 54px) * .52), 38px);
+  }
+  .stack-key > span:last-child, .stack-audio span {
+    display: none;
   }
 
   .stack-audio {
-    margin-right: 16px;
-    padding: 0 11px;
-    font-size: 12px;
-    gap: 5px;
+    padding: 0;
+    justify-content: center;
+    width: 44px;
   }
 
   .stack-info {
-    min-height: 290px;
-    padding-right: 22px;
+    position: relative;
+    padding: 18px 0 0;
+    min-height: 262px;
   }
-}
-
-@media (max-width: 389px) {
-  .stack-audio {
+  .stack-category {
+    justify-content: flex-start;
+    gap: 14px;
+    font-size: 10px;
+  }
+  .stack-info h3 {
+    margin: 5px 0 14px;
+    font-size: clamp(25px, 7.8vw, 34px);
+    padding-right: 94px;
+  }
+  .stack-browse {
+    display: flex;
+    position: absolute;
+    right: 0;
+    z-index: 1;
+    top: 23px;
+    gap: 6px;
+  }
+  .stack-browse button {
+    display: flex;
+    align-items: center;
     justify-content: center;
-    min-width: 44px;
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+    color: #e8eef7;
+    border: 1px solid #384252;
+    border-radius: 50%;
+    background: transparent;
+    touch-action: manipulation;
   }
-
-  .stack-audio span {
-    display: none;
+  .stack-browse button:active {
+    color: var(--accentColor);
+    border-color: currentColor;
+  }
+  .stack-browse svg { pointer-events: none; }
+  .stack-projects {
+    column-gap: 12px;
+  }
+  .stack-projects a {
+    font-size: 13px;
   }
 }
