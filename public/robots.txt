@@ -1,4 +1,3 @@
-Sitemap: https://www.devahm.xyz/sitemap.xml
 Sitemap: https://www.devahm.xyz/sitemap-pages.xml
 
 User-agent: *
