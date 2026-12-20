@@ -146,6 +146,8 @@ export function setCharTimeline(
 }
 
 export function setAllTimeline() {
+  // A stagger initializes later rows only when their turn starts on the first scroll.
+  gsap.set(".career-info-box", { opacity: 0 });
   const careerTimeline = gsap.timeline({
     scrollTrigger: {
       trigger: ".career-section",
@@ -169,9 +171,8 @@ export function setAllTimeline() {
       { opacity: 1, duration: 0.1 },
       0,
     )
-    .fromTo(
+    .to(
       ".career-info-box",
-      { opacity: 0 },
       { opacity: 1, stagger: 0.1, duration: 0.5 },
       0,
     )
