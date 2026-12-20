@@ -1,8 +1,4 @@
 {
-  "rewrites": [
-    {
-      "source": "/((?!sitemap\\.xml|robots\\.txt).*)",
-      "destination": "/"
-    }
-  ]
+  "cleanUrls": true,
+  "trailingSlash": false
 }
