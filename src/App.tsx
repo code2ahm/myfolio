@@ -23,9 +23,11 @@ const App = () => {
 
   if (pathname === "/projects") {
     return (
-      <Suspense>
-        <ProjectsPage />
-      </Suspense>
+      <LoadingProvider archive>
+        <Suspense>
+          <ProjectsPage />
+        </Suspense>
+      </LoadingProvider>
     );
   }
 

@@ -1,534 +1,353 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { FaGithub } from "react-icons/fa";
 import {
-  MdClose,
-  MdKeyboardArrowDown,
-  MdOpenInNew,
-  MdReadMore,
+  MdArrowBack, MdArrowForward, MdArrowOutward, MdGridView,
+  MdLayers, MdLink, MdViewList, MdVolumeOff, MdVolumeUp,
 } from "react-icons/md";
+import { useLoading } from "../context/LoadingProvider";
+import { projects, serial } from "../data/archive";
+import type { createArchive } from "./utils/archive3D";
 import Cursor from "./Cursor";
 import Navbar from "./Navbar";
 import SocialIcons from "./SocialIcons";
 import "./styles/ProjectsPage.css";
 
-const projects = [
-  {
-    name: "Atlas Coup",
-    image: "/images/atlscoup.png",
-    live: "https://atlscoup.web.app",
-    source: "https://github.com/code2ahm/atlascoup",
-    description:
-      "A self-hosted productivity system - habits, tasks, goals, journal, and a Pomodoro timer all sharing one Firebase-backed dashboard. No subscriptions, no bloat, just your data.",
+const fromUrl = () => projects.findIndex(project => "#" + project.slug === location.hash);
+const wrap = (index: number) => (index + projects.length) % projects.length;
+const tint = (index: number) => ({ "--disk-color": projects[index].color } as CSSProperties);
 
-    points: [
-      "Five tools in one: habit tracker, task board, goal planner, daily journal, Pomodoro",
-      "Unified analytics view - streaks, completions, and progress at a glance",
-      "Firebase Auth + Firestore for real-time sync across sessions",
-      "Dark-first UI with Framer Motion transitions and Quicksand typeface",
-    ],
-    tags: [
-      "Firebase",
-      "React",
-      "JavaScript",
-      "Tailwind CSS",
-      "Framer Motion",
-      "Vite",
-    ],
-    role: "Frontend, Firebase integration, product flow",
-    stack: ["React", "Firebase", "JavaScript", "Firestore", "CSS"],
-    details:
-      "Atlas Coup started as a personal frustration productivity apps either do too much with a paywall or too little with no data ownership. This is the version I actually wanted: a single sign-in, five tools that talk to each other, your data in Firestore, nothing else. The habit tracker feeds into the analytics view, the task board and goals share a priority model, the journal is a plain daily log, and the Pomodoro keeps it all moving. No subscriptions, no third-party telemetry.",
-    highlights: [
-      "Zustand stores - one per feature, shared across six modules",
-      "Custom Health Score algorithm - streaks, consistency, perfect days, trend",
-      "Firestore real-time subscriptions with monthly habit rollover",
-      "PWA - iOS Add to Home Screen + Chrome beforeinstallprompt",
-      "Firebase Auth - Google OAuth, email/password, account linking",
-    ],
+function driveSound(ctx: AudioContext, eject: boolean, duration: number) {
+  // The disk crosses the slot during the second half of insertion and first half of ejection.
+  const start = ctx.currentTime + (eject ? 0 : duration * 0.33);
+  const end = start + duration * 0.65;
+  const peak = eject ? start + 0.065 : end - 0.075;
+  const noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * (end - start)), ctx.sampleRate);
+  const samples = noise.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  const air = ctx.createBufferSource();
+  air.buffer = noise;
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.Q.value = 0.95;
+  filter.frequency.setValueAtTime(eject ? 1800 : 240, start);
+  filter.frequency.exponentialRampToValueAtTime(eject ? 240 : 1800, end);
+  const rush = ctx.createGain();
+  rush.gain.setValueAtTime(0, start);
+  rush.gain.linearRampToValueAtTime(0.38, peak);
+  rush.gain.linearRampToValueAtTime(0, end);
+  air.connect(filter).connect(rush).connect(ctx.destination);
+  air.start(start);
 
-    architecture: [
-      "React + Vite + React Router v6, lazy-loaded protected routes",
-      "Zustand per feature - habits, tasks, goals, journal, analytics, auth",
-      "Firestore scoped by uid + month ID, analytics computed client-side",
-      "Framer Motion transitions, Tailwind + tailwind-merge + clsx",
-    ],
-  },
-  {
-    name: "My Portfolio",
-    image: "/images/foliopre.gif",
-    live: "https://devahm.xyz",
-    source: "https://github.com/code2ahm/myfolio",
-    description:
-      "Personal developer portfolio with GSAP scroll choreography, TypeScript, and hand-crafted CSS.",
-    points: [
-      "GSAP ScrollTrigger animations throughout",
-      "Full TypeScript with Vite",
-      "Custom visual system built from scratch",
-    ],
-    tags: ["TypeScript", "Vite", "GSAP", "CSS3", "React"],
-    role: "Design, frontend engineering, animation, deployment",
-    stack: ["React", "TypeScript", "Vite", "GSAP", "Three.js", "CSS"],
-    details:
-      "A personal portfolio built as a motion-heavy identity system rather than a static resume. The site combines a 3D character, scroll choreography, custom loading states, responsive project showcases, and a lightweight archive page.",
-    highlights: [
-      "Custom 3D character integration with mobile fallbacks",
-      "GSAP-driven page transitions and section reveals",
-      "Responsive carousel and project archive",
-      "Performance tuning around heavy WebGL assets",
-    ],
-    architecture: [
-      "Vite/React app split into focused visual sections",
-      "Three.js character layer mounted separately from content",
-      "CSS-led component styling with shared accent tokens",
-    ],
-  },
-  {
-    name: "CrawlScope",
-    image: "/images/crawlscope.png",
-    live: "https://crawlscope.vercel.app",
-    source: "https://github.com/code2ahm/crawlscope",
-    description:
-      "Free, instant website auditing tool SEO, performance, accessibility and Core Web Vitals in under 30 seconds. No signup required.",
-    points: [
-      "50+ checks across SEO, performance, accessibility and technical health",
-      "Real Lighthouse scores with Core Web Vitals (LCP, CLS, INP, TTFB)",
-      "Export reports to Markdown, HTML, PDF and JSON",
-    ],
-    tags: ["Next.js", "TypeScript", "Lighthouse", "Puppeteer", "Tailwind"],
-    role: "Full-stack engineering, scan engine, UI design, deployment",
-    stack: [
-      "Next.js",
-      "React",
-      "TypeScript",
-      "Tailwind CSS",
-      "Lighthouse",
-      "Puppeteer",
-      "Cheerio",
-      "Framer Motion",
-    ],
-    details:
-      "CrawlScope runs a real Lighthouse audit inside headless Chromium via Puppeteer, combines it with deep HTML analysis via Cheerio, and surfaces findings across 5 categories with severity-ranked priority fixes. Zero auth, zero database, zero tracking just scan and fix.",
-    highlights: [
-      "Real headless Chromium scan with desktop and mobile screenshots",
-      "50+ prioritised checks with why-it-matters and how-to-fix guidance",
-      "Core Web Vitals: LCP, CLS, INP, TTFB, FCP with threshold indicators",
-      "One-click export to Markdown, HTML, PDF and raw JSON",
-      "Full API endpoint POST /api/scan returns structured AuditReport",
-    ],
-    architecture: [
-      "Next.js App Router with a single POST /api/scan route handler",
-      "Puppeteer launches headless Chromium per request, no persistence",
-      "Lighthouse runs on the open Chrome port for accurate scoring",
-      "Cheerio parses raw HTML in parallel for SEO and content checks",
-      "Results assembled into a typed AuditReport and streamed to client",
-    ],
-  },
-  {
-    name: "ASE - Kashmir",
-    image: "/images/aseapp.png",
-    live: "https://ase-kashmir.web.app",
-    source: "https://github.com/code2ahm/aseapp",
-    description:
-      "Digital platform for an educational initiative based in Kashmir, built for reach and low-bandwidth access.",
-    points: [
-      "Info hub for students and educators",
-      "Accessible design for local reach",
-      "Lightweight and fast on slow networks",
-    ],
-    tags: ["Firebase", "React", "HTML5", "JavaScript"],
-    role: "Frontend, content structure, deployment",
-    stack: ["React", "Firebase", "JavaScript", "HTML5", "CSS3"],
-    details:
-      "A web platform for an education initiative in Kashmir. It is structured as a practical information hub, built to load quickly and remain usable for students and educators on inconsistent connections.",
-    highlights: [
-      "Accessible education-focused content layout",
-      "Low-bandwidth conscious page structure",
-      "Firebase hosting for simple deployment",
-    ],
-    architecture: [
-      "React single-page frontend",
-      "Static content and hosted assets",
-      "Firebase-hosted production build",
-    ],
-  },
-  {
-    name: "Assister Bot",
-    image: "/images/assisterbot.png",
-    live: "https://assisterbot.xyz",
-    source: "https://github.com/code2ahm/assister",
-    description:
-      "Discord bot built for automation, moderation, and server assistance without unnecessary bloat.",
-    points: [
-      "Server automation and moderation",
-      "200+ commands and anti-nuke protection",
-      "Fast responses with minimal resource usage",
-    ],
-    tags: ["Python", "Discord.py"],
-    role: "Bot development, automation logic, command design",
-    stack: ["Python", "Discord.py", "Discord API", "Automation"],
-    details:
-      "A Discord automation bot built for server assistance, moderation, and utility commands. The system is designed to stay modular so commands and protection features can grow without becoming hard to maintain.",
-    highlights: [
-      "200+ command surface for server management",
-      "Moderation and anti-nuke workflows",
-      "Fast command handling with practical resource usage",
-    ],
-    architecture: [
-      "Python bot runtime using Discord.py",
-      "Command-oriented module structure",
-      "Event listeners for moderation and protection",
-    ],
-  },
-  {
-    name: "DcodeFuture",
-    image: "/images/dcodie.png",
-    live: "https://dcodefuture.com",
-    source: "https://github.com/code2ahm/dcodeweb",
-    description:
-      "Web platform for a local coding education initiative in Kashmir, built to be clean and beginner-friendly.",
-    points: [
-      "Platform for a local Kashmir coding school",
-      "Works well on slow or limited connections",
-      "Clean beginner-friendly UI",
-    ],
-    tags: ["React", "Vite", "HTML5", "CSS3"],
-    role: "Frontend, visual system, responsive implementation",
-    stack: ["React", "Vite", "HTML5", "CSS3", "JavaScript"],
-    details:
-      "A public-facing website for a local coding education initiative. It presents courses and learning intent in a simple interface, with a focus on beginner clarity and fast loading.",
-    highlights: [
-      "Beginner-friendly page hierarchy",
-      "Responsive layout for mobile-first access",
-      "Clean marketing-style sections without excess weight",
-    ],
-    architecture: [
-      "Vite-powered React frontend",
-      "Static page sections and optimized assets",
-      "CSS-driven responsive layout",
-    ],
-  },
-];
+  const motor = ctx.createOscillator();
+  motor.frequency.setValueAtTime(eject ? 195 : 68, start);
+  motor.frequency.exponentialRampToValueAtTime(eject ? 68 : 195, end);
+  const level = ctx.createGain();
+  level.gain.setValueAtTime(0, start);
+  level.gain.linearRampToValueAtTime(0.078, peak);
+  level.gain.linearRampToValueAtTime(0, end);
+  motor.connect(level).connect(ctx.destination);
+  motor.start(start);
+  motor.stop(end);
+}
 
-const ProjectsPage = () => {
-  const [activeProject, setActiveProject] = useState<
-    (typeof projects)[number] | null
-  >(null);
-  const [hintVisible, setHintVisible] = useState(false);
-  const modalContentRef = useRef<HTMLDivElement>(null);
-
-  const goBackToWork = (event: MouseEvent<HTMLAnchorElement>) => {
-    event.preventDefault();
-    sessionStorage.setItem("scrollToWorkAfterLoad", "true");
-    window.location.assign("/#work");
-  };
-
+function Study({ index, close, change }: {
+  index: number; close: () => void; change: (index: number) => void;
+}) {
+  const project = projects[index];
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [copy, setCopy] = useState("Copy link");
   useEffect(() => {
-    const revealItems = document.querySelectorAll(".projects-reveal");
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.3, rootMargin: "0px 0px -10% 0px" },
-    );
-
-    revealItems.forEach((item, index) => {
-      (item as HTMLElement).style.setProperty("--reveal-index", `${index}`);
-      observer.observe(item);
-    });
-
-    return () => observer.disconnect();
+    const el = dialog.current!;
+    el.showModal();
+    return () => el.close();
   }, []);
+  useEffect(() => {
+    document.title = project.name + " | Ahmar Yaseen";
+    dialog.current?.scrollTo(0, 0);
+    setCopy("Copy link");
+  }, [project]);
+  async function share() {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      setCopy("Copied");
+    } catch {
+      setCopy("Select link");
+    }
+  }
+  return (
+    <dialog ref={dialog} className="study" aria-labelledby="study-title" style={tint(index)}
+      onCancel={e => { e.preventDefault(); close(); }}>
+      <div className="study-nav">
+        <button type="button" onClick={close}><MdArrowBack /> Back</button>
+        <span className="archive-mono">{serial(index)} / {serial(projects.length - 1)}</span>
+        <div>
+          <button aria-label="Previous project" onClick={() => change(wrap(index - 1))}><MdArrowBack /></button>
+          <button aria-label="Next project" onClick={() => change(wrap(index + 1))}><MdArrowForward /></button>
+        </div>
+      </div>
+      <article className="study-body" key={project.slug}>
+        <div className="study-intro">
+          <div>
+            <div className="archive-mono">{project.category} / {project.year}</div>
+            <h1 id="study-title">{project.name}</h1>
+            <p>{project.description}</p>
+            <div className="study-actions">
+              <a href={project.live} target="_blank" rel="noopener noreferrer">Live site <MdArrowOutward /></a>
+              <a href={project.source} target="_blank" rel="noopener noreferrer"><FaGithub /> GitHub</a>
+              <button onClick={share} aria-live="polite"><MdLink /> {copy}</button>
+            </div>
+            {copy === "Select link" && <input aria-label="Project URL" readOnly onFocus={e => e.target.select()} value={location.href} />}
+          </div>
+          <img src={project.image} alt={project.name + " preview"} />
+        </div>
+        <section className="study-overview">
+          <div><h2>Overview</h2><p>{project.details}</p></div>
+          <div><h2>My role</h2><p>{project.role}</p>
+            <h2>Tech stack</h2>
+            <div className="study-tools">{Array.from(new Set([...project.stack, ...project.tags])).map(tag => <span key={tag}>{tag}</span>)}</div>
+          </div>
+        </section>
+        <section className="study-notes">
+          <div><h2>Highlights</h2><ul>{project.highlights.map(point => <li key={point}>{point}</li>)}</ul></div>
+          <div><h2>Build details</h2><ul>{project.architecture.map(point => <li key={point}>{point}</li>)}</ul></div>
+        </section>
+        <button className="study-next" onClick={() => change(wrap(index + 1))}>
+          <span className="archive-mono">Next project</span>{projects[wrap(index + 1)].name} <MdArrowForward />
+        </button>
+      </article>
+    </dialog>
+  );
+}
+
+export default function ProjectsPage() {
+  const { isLoading, report } = useLoading();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const shelf = useRef<HTMLDivElement>(null);
+  const scene = useRef<ReturnType<typeof createArchive> | null>(null);
+  const audio = useRef<AudioContext | null>(null);
+  const [sound, setSound] = useState(true);
+  const [small, setSmall] = useState(() => matchMedia("(max-width: 680px)").matches);
+  const [mode, setMode] = useState<"disks" | "grid" | "index">("disks");
+  const [current, setCurrent] = useState(() => Math.max(0, fromUrl()));
+  const [opened, setOpened] = useState(fromUrl);
+  const [transition, setTransition] = useState("");
+  const [ready, setReady] = useState(false);
+  const stack = small && mode === "disks";
+  const indexView = mode === "index";
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  const entry = useRef<HTMLElement | null>(null);
+  const busy = useRef(false);
 
   useEffect(() => {
-    document.body.classList.toggle(
-      "projects-modal-open",
-      Boolean(activeProject),
-    );
-
-    setHintVisible(false);
-    if (modalContentRef.current) {
-      modalContentRef.current.scrollTop = 0;
-      setTimeout(() => {
-        const el = modalContentRef.current;
-        if (el) setHintVisible(el.scrollHeight > el.clientHeight + 10);
-      }, 80);
+    let disposed = false;
+    const originalTitle = document.title;
+    const media = matchMedia("(max-width: 680px)");
+    const resize = () => setSmall(media.matches);
+    media.addEventListener("change", resize);
+    let count = 0;
+    const decode = async (url: string) => {
+      const image = new Image();
+      image.src = url;
+      try { await image.decode(); }
+      catch { console.warn("Archive preview unavailable", url); }
+      return image;
+    };
+    const previews = projects.map(project => decode(project.image).then(image => {
+      if (!disposed) report("previews", ++count * 100 / projects.length);
+      return image;
+    }));
+    const page = Promise.all([document.fonts.ready, decode("/images/ahm.png")]).then(() => {
+      if (!disposed) report("page", 100);
+    });
+    async function prepare() {
+      try {
+        const module = await import("./utils/archive3D");
+        if (disposed) return;
+        report("disks", 25);
+        await page;
+        if (disposed) return;
+        const slots = Array.from(shelf.current!.querySelectorAll<HTMLElement>(".archive-disk"));
+        scene.current = module.createArchive(canvas.current!, slots);
+        setReady(true);
+      } catch (error) {
+        console.warn("Using the accessible project index", error);
+        if (!disposed) setMode("index");
+      } finally {
+        if (!disposed) report("disks", 100);
+      }
     }
-
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setActiveProject(null);
-    };
-
-    window.addEventListener("keydown", closeOnEscape);
+    void prepare();
+    void Promise.all(previews);
     return () => {
-      document.body.classList.remove("projects-modal-open");
-      window.removeEventListener("keydown", closeOnEscape);
+      disposed = true;
+      document.title = originalTitle;
+      media.removeEventListener("change", resize);
+      scene.current?.dispose();
+      scene.current = null;
+      void audio.current?.close();
+      audio.current = null;
     };
-  }, [activeProject]);
+  }, [report]);
 
-  const handleModalScroll = () => {
-    const el = modalContentRef.current;
-    if (!el) return;
-    const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 40;
-    if (nearBottom) setHintVisible(false);
-  };
+  useEffect(() => {
+    scene.current?.layout(stack, current, indexView);
+  }, [current, indexView, stack, ready]);
+  useEffect(() => {
+    if (!isLoading) scene.current?.enter();
+  }, [isLoading]);
+  useEffect(() => {
+    if (opened < 0) document.title = "Project archive | Ahmar Yaseen";
+    const navigate = () => {
+      if (!busy.current) setOpened(fromUrl());
+    };
+    window.addEventListener("popstate", navigate);
+    return () => window.removeEventListener("popstate", navigate);
+  }, [opened]);
 
-  const closeDetails = () => setActiveProject(null);
+  function travel(i: number, eject: boolean, finish: () => void) {
+    const model = scene.current;
+    if (indexView || !model || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finish();
+      return;
+    }
+    busy.current = true;
+    setTransition(eject ? "Ejecting disk" : "Reading disk");
+    const duration = eject ? 0.63 : 0.94;
+    if (sound && typeof AudioContext !== "undefined") {
+      try {
+        const ctx = audio.current ??= new AudioContext();
+        void ctx.resume().catch(() => setSound(false));
+        driveSound(ctx, eject, duration);
+      } catch {
+        setSound(false);
+      }
+    }
+    model.travel(i, eject, duration, () => {
+      busy.current = false;
+      setTransition("");
+      finish();
+    });
+  }
+  function open(i: number, event: MouseEvent<HTMLElement>) {
+    if (busy.current || (swiped.current && event.detail)) return;
+    setCurrent(i);
+    entry.current = event.currentTarget;
+    scene.current?.focus(-1);
+    travel(i, false, () => {
+      history.pushState({ archive: true }, "", "#" + projects[i].slug);
+      setOpened(i);
+    });
+  }
+  function change(i: number) {
+    history.replaceState(history.state, "", "#" + projects[i].slug);
+    setOpened(i);
+  }
+  function close() {
+    if (busy.current) return;
+    const i = opened;
+    setCurrent(i);
+    setOpened(-1);
+    if (history.state?.archive) history.back();
+    else history.replaceState(null, "", location.pathname + location.search);
+    travel(i, true, () => entry.current?.focus({ preventScroll: true }));
+  }
+  function switchMode(view: typeof mode) {
+    scene.current?.focus(-1);
+    setMode(view);
+  }
+  function step(delta: number) {
+    scene.current?.focus(-1);
+    setCurrent(prev => wrap(prev + delta));
+  }
 
   return (
-    <div className="projects-page">
+    <div className="projects-page" data-busy={!!transition}>
       <Cursor />
       <Navbar />
       <SocialIcons />
-      <div id="smooth-wrapper">
-        <div id="smooth-content">
-          <main className="projects-main">
-            <section className="projects-hero">
-              <a
-                href="/#work"
-                className="projects-back projects-reveal"
-                onClick={goBackToWork}
-                data-cursor="disable"
-              >
-                Back to work
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M7 17L17 7M17 7H7M17 7V17"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </a>
-              <p className="projects-hero-kicker projects-reveal">
-                Source-ready builds
-              </p>
-              <h1 className="projects-reveal">
-                Projects<span>Archive</span>
-              </h1>
-              <p className="projects-hero-copy projects-reveal">
-                A fuller pass through the things I have built, with live links,
-                repositories, implementation notes, and the tools behind each
-                project.
-              </p>
-              <div className="projects-hero-metrics projects-reveal">
-                <span>{projects.length} builds</span>
-                <span>Live links</span>
-                <span>Source code</span>
-              </div>
-            </section>
-
-            <section className="projects-grid" aria-label="Project archive">
-              {projects.map((project, index) => (
-                <article
-                  className="projects-card projects-reveal"
-                  key={project.name}
-                >
-                  <div className="projects-card-border">
-                    <svg viewBox="0 0 200 200" preserveAspectRatio="none">
-                      <line x1="0" y1="0" x2="0" y2="200" stroke="white" strokeWidth="3" strokeDasharray="12,8" vector-effect="non-scaling-stroke" />
-                      <line x1="200" y1="0" x2="200" y2="200" stroke="white" strokeWidth="3" strokeDasharray="12,8" vector-effect="non-scaling-stroke" />
-                      <line x1="0" y1="0" x2="200" y2="0" stroke="white" strokeWidth="3" strokeDasharray="12,8" vector-effect="non-scaling-stroke" />
-                      <line x1="0" y1="200" x2="200" y2="200" stroke="white" strokeWidth="3" strokeDasharray="12,8" vector-effect="non-scaling-stroke" />
-                    </svg>
-                  </div>
-                  <div className="projects-card-media">
-                    <img src={project.image} alt={`${project.name} preview`} />
-                    <span>{String(index + 1).padStart(2, "0")}</span>
-                  </div>
-                  <div className="projects-card-body">
-                    <div className="projects-card-header">
-                      <h2>{project.name}</h2>
-                      <div className="projects-card-actions">
-                        <a
-                          href={project.live}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`Visit ${project.name}`}
-                          data-cursor="disable"
-                        >
-                          <MdOpenInNew />
-                        </a>
-                        <a
-                          href={project.source}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`Open ${project.name} source`}
-                          data-cursor="disable"
-                        >
-                          <FaGithub />
-                        </a>
-                      </div>
-                    </div>
-                    <div className="projects-card-dropdown">
-                      <div className="projects-card-dropdown-inner">
-                        <p className="projects-card-desc">{project.description}</p>
-                        <ul>
-                          {project.points.map((point) => (
-                            <li key={point}>{point}</li>
-                          ))}
-                        </ul>
-                        <div className="projects-card-tags">
-                          {project.tags.map((tag) => (
-                            <span key={tag}>{tag}</span>
-                          ))}
-                        </div>
-                        <button
-                          className="projects-details-button"
-                          type="button"
-                          onClick={() => setActiveProject(project)}
-                          data-cursor="disable"
-                        >
-                          <span>Project details</span>
-                          <MdReadMore />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </section>
-
-            <section className="projects-footer projects-reveal">
-              <p>That is the working shelf for now.</p>
-              <h2>More builds are always loading in.</h2>
-              <div className="projects-footer-actions">
-                <a href="/#work" onClick={goBackToWork} data-cursor="disable">
-                  Back to work
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M7 17L17 7M17 7H7M17 7V17"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </a>
-                <a href="/#contact" data-cursor="disable">
-                  Start something
-                </a>
-              </div>
-            </section>
-          </main>
+      <canvas className="archive-canvas" ref={canvas} aria-hidden="true" />
+      <div className="archive-shell">
+        <a className="archive-back archive-mono" data-cursor="disable" href="/#work"><MdArrowBack /> Back to work</a>
+        <header className="archive-heading">
+          <h1>Project <span>archive.</span></h1>
+          <div className="archive-controls" data-cursor="disable">
+            {ready && <>
+              <button aria-label={small ? "Stack view" : "Disk view"} title={small ? "Stack view" : "Disk view"}
+                aria-pressed={stack || (!small && !indexView)} onClick={() => switchMode("disks")}>
+                {small ? <MdLayers /> : <MdGridView />}{!small && "Disks"}
+              </button>
+              {small && <button aria-label="Grid view" aria-pressed={mode === "grid"} onClick={() => switchMode("grid")}><MdGridView /></button>}
+              <button aria-label="Index view" title="Index view" aria-pressed={indexView} onClick={() => switchMode("index")}><MdViewList />{!small && "Index"}</button>
+            </>}
+            {typeof AudioContext !== "undefined" && <button className="drive-audio" aria-label="Drive sounds" title="Drive sounds" aria-pressed={sound}
+              onClick={() => setSound(!sound)}>{sound ? <MdVolumeUp /> : <MdVolumeOff />}</button>}
+          </div>
+        </header>
+        <div className="archive-strip archive-mono">
+          <span>{serial(projects.length - 1)} projects</span>
+          <span>{stack ? "Swipe to browse" : indexView ? "Project index" : "Select a disk"}</span>
         </div>
-      </div>
-
-      {activeProject && (
-        <div
-          className="projects-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="projects-modal-title"
-        >
-          <button
-            className="projects-modal-backdrop"
-            type="button"
-            aria-label="Close project details"
-            onClick={closeDetails}
-          />
-          <article className="projects-modal-panel">
-            <button
-              className="projects-modal-close"
-              type="button"
-              onClick={closeDetails}
-              aria-label="Close project details"
-              data-cursor="disable"
-            >
-              <MdClose />
+        <div ref={shelf} className={"archive-shelf " + (stack ? "archive-stack" : "")} hidden={indexView}
+          onPointerDown={e => {
+            swiped.current = false;
+            if (!stack || !e.isPrimary) return;
+            swipe.current = { x: e.clientX, y: e.clientY };
+            (e.target as HTMLElement).setPointerCapture(e.pointerId);
+          }}
+          onPointerCancel={() => { swipe.current = null; }}
+          onPointerUp={e => {
+            if (!swipe.current) return;
+            const dx = e.clientX - swipe.current.x;
+            const dy = e.clientY - swipe.current.y;
+            swipe.current = null;
+            if (Math.abs(dx) > Math.max(32, 1.3 * Math.abs(dy))) {
+              swiped.current = true;
+              step(dx < 0 ? 1 : -1);
+            }
+          }}>
+          {projects.map((p,i) => (
+            <button key={p.slug} className="archive-disk" style={tint(i)} data-cursor="disable"
+              hidden={stack && i !== current} aria-label={"Open " + p.name} onClick={e => open(i,e)}
+              onPointerMove={e => {
+                if (e.pointerType !== "mouse" || stack || busy.current) return;
+                const r = e.currentTarget.getBoundingClientRect();
+                scene.current?.focus(i, ((e.clientX-r.left)/r.width - 0.5)*0.48, ((e.clientY-r.top)/r.height - 0.5)*0.45);
+              }}
+              onPointerLeave={() => scene.current?.focus(-1)}
+              onFocus={e => { if (e.currentTarget.matches(":focus-visible")) scene.current?.focus(i); }}
+              onBlur={() => scene.current?.focus(-1)}
+            />
+          ))}
+        </div>
+        {stack && <div className="archive-pager" data-cursor="disable">
+          <button aria-label="Previous disk" onClick={() => step(-1)}><MdArrowBack /></button>
+          <button aria-live="polite" onPointerDown={() => { swiped.current = false; }} onClick={e => open(current,e)}>
+            <small className="archive-mono">{serial(current)} / {serial(projects.length - 1)}</small>
+            Open {projects[current].name} <MdArrowOutward />
+          </button>
+          <button aria-label="Next disk" onClick={() => step(1)}><MdArrowForward /></button>
+        </div>}
+        {indexView && <div className="archive-index" data-cursor="disable">
+          {projects.map((p,i) => <div key={p.slug} style={tint(i)}>
+            <button onPointerDown={() => { swiped.current = false; }} onClick={e => open(i,e)}>
+              <small>{serial(i)}</small><strong>{p.name}</strong><span>{p.category}</span><time>{p.year}</time>
             </button>
-
-            <div className="projects-modal-media">
-              <img
-                src={activeProject.image}
-                alt={`${activeProject.name} expanded preview`}
-              />
-            </div>
-
-            <div className="projects-modal-content-col">
-              <div
-                className="projects-modal-content"
-                ref={modalContentRef}
-                onScroll={handleModalScroll}
-              >
-                <p className="projects-modal-kicker">{activeProject.role}</p>
-                <h2 id="projects-modal-title">{activeProject.name}</h2>
-                <p className="projects-modal-desc">{activeProject.details}</p>
-
-                <div className="projects-modal-section">
-                  <h3>Tech stack used</h3>
-                  <div className="projects-modal-stack">
-                    {activeProject.stack.map((tool) => (
-                      <span key={tool}>{tool}</span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="projects-modal-columns">
-                  <div className="projects-modal-section">
-                    <h3>Highlights</h3>
-                    <ul>
-                      {activeProject.highlights.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="projects-modal-section">
-                    <h3>Build details</h3>
-                    <ul>
-                      {activeProject.architecture.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-
-                <div className="projects-modal-actions">
-                  <a
-                    href={activeProject.live}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-cursor="disable"
-                  >
-                    <MdOpenInNew />
-                    Visit live
-                  </a>
-                  <a
-                    href={activeProject.source}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-cursor="disable"
-                  >
-                    <FaGithub />
-                    View source
-                  </a>
-                </div>
-              </div>
-
-              <div
-                className={`projects-modal-scroll-hint${!hintVisible ? " is-hidden" : ""}`}
-              >
-                <MdKeyboardArrowDown />
-              </div>
-            </div>
-          </article>
-        </div>
-      )}
+            <a aria-label={"Visit " + p.name} href={p.live} target="_blank" rel="noopener noreferrer"><MdArrowOutward /></a>
+            <a aria-label={p.name + " source"} href={p.source} target="_blank" rel="noopener noreferrer"><FaGithub /></a>
+          </div>)}
+        </div>}
+        <footer className="projects-footer">
+          <p>That is the working shelf for now.</p>
+          <h2>More builds are always loading in.</h2>
+          <div className="projects-footer-actions">
+            <a href="/#work" data-cursor="disable">Back to work <MdArrowOutward /></a>
+            <a href="/#contact" data-cursor="disable">Start something</a>
+          </div>
+        </footer>
+      </div>
+      {transition && <div role="status" className="archive-reading archive-mono">{transition} {serial(current)}...</div>}
+      {!isLoading && opened >= 0 && <Study index={opened} close={close} change={change} />}
     </div>
   );
-};
-
-export default ProjectsPage;
+}

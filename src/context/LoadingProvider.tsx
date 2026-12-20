@@ -9,8 +9,9 @@ import {
 import Loading from "../components/Loading";
 
 // Weights represent startup work. A fast scene cannot finish another scene's share.
-const weights = { character: 50, previews: 20, monitor: 9, keyboard: 9, phone: 8, page: 4 };
-type Task = keyof typeof weights;
+const homeWeights = { character: 50, previews: 20, monitor: 9, keyboard: 9, phone: 8, page: 4 };
+const archiveWeights = { previews: 60, disks: 35, page: 5 };
+type Task = keyof typeof homeWeights | keyof typeof archiveWeights;
 
 interface LoadingType {
   isLoading: boolean;
@@ -20,15 +21,16 @@ interface LoadingType {
 
 export const LoadingContext = createContext<LoadingType | null>(null);
 
-export const LoadingProvider = ({ children }: PropsWithChildren) => {
+export const LoadingProvider = ({ children, archive = false }: PropsWithChildren<{ archive?: boolean }>) => {
+  const weights = archive ? archiveWeights : homeWeights;
   const [isLoading, setIsLoading] = useState(true);
   const [progress, setProgress] = useState<Partial<Record<Task, number>>>({});
   const report = useCallback((task: Task, percent: number) => {
     setProgress(current => (current[task] ?? 0) >= percent
       ? current : { ...current, [task]: Math.min(percent, 100) });
   }, []);
-  const loading = Math.floor((Object.keys(weights) as Task[]).reduce(
-    (total, task) => total + weights[task] * (progress[task] ?? 0), 0,
+  const loading = Math.floor(Object.entries(weights).reduce(
+    (total, [task, weight]) => total + weight * (progress[task as Task] ?? 0), 0,
   ) / 100);
 
   const value = {
@@ -49,7 +51,7 @@ export const LoadingProvider = ({ children }: PropsWithChildren) => {
   }, [isLoading]);
 
   useEffect(() => {
-    if (!isLoading) {
+    if (!isLoading && !archive) {
       import("../components/utils/initialFX").then((module) => {
         module.initialFX?.();
 
@@ -77,12 +79,12 @@ export const LoadingProvider = ({ children }: PropsWithChildren) => {
         }, 350);
       });
     }
-  }, [isLoading]);
+  }, [isLoading, archive]);
 
   return (
     <LoadingContext.Provider value={value as LoadingType}>
       {isLoading && <Loading percent={loading} />}
-      <main className="main-body">{children}</main>
+      <main className={archive ? "archive-main" : "main-body"}>{children}</main>
     </LoadingContext.Provider>
   );
 };
