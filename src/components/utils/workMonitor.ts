@@ -208,6 +208,8 @@ export function createMonitor(element: HTMLDivElement): WorkMonitor {
   observer.observe(element);
   resize();
   select(selected);
+  cancelAnimationFrame(frame);
+  render();
 
   const tiltX = gsap.quickTo(pose, "x", { duration: 0.45, onUpdate: requestDraw });
   const tiltY = gsap.quickTo(pose, "y", { duration: 0.45, onUpdate: requestDraw });

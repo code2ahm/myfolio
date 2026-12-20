@@ -1,7 +1,7 @@
 ﻿import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { FaGithub } from "react-icons/fa";
 import { MdAdd, MdArrowBack, MdArrowForward, MdArrowOutward, MdClose } from "react-icons/md";
-import type { WorkMonitor } from "./utils/workMonitor";
+import { useStartupScene } from "./utils/useStartupScene";
 import "./styles/Work.css";
 
 const icons: Record<string, string> = {
@@ -153,38 +153,24 @@ function ProjectLinks({ project }: { project: Project }) {
   );
 }
 
+const loadScene = () => import("./utils/workMonitor").then(module => module.createMonitor);
+
 const Work = () => {
   const [index, setIndex] = useState(0);
   const project = projects[index];
   const display = useRef<HTMLDivElement>(null);
-  const monitor = useRef<WorkMonitor | null>(null);
+  const monitor = useStartupScene("monitor", display, loadScene);
   const dialog = useRef<HTMLDialogElement>(null);
   const hoverTimer = useRef<number>();
   const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
 
-  useEffect(() => {
-    const element = display.current!;
-    let disposed = false;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      import("./utils/workMonitor").then(({ createMonitor }) => {
-        if (!disposed) monitor.current = createMonitor(element);
-      }).catch((error) => console.warn("Using the static project preview", error));
-    }, { rootMargin: "500px 0px" });
-    observer.observe(element);
-    return () => {
-      window.clearTimeout(hoverTimer.current);
-      disposed = true;
-      observer.disconnect();
-      monitor.current?.dispose();
-      monitor.current = null;
-    };
+  useEffect(() => () => {
+    window.clearTimeout(hoverTimer.current);
   }, []);
 
   useEffect(() => {
     monitor.current?.select(index);
-  }, [index]);
+  }, [index, monitor]);
 
   function step(direction: number) {
     setIndex((value) => (value + direction + projects.length) % projects.length);
@@ -258,7 +244,7 @@ const Work = () => {
               <div className="work-screen">
                 {projects.map((item, i) => (
                   <img key={item.image} src={item.image} draggable={false}
-                    loading="lazy" decoding="async" alt={`${item.title} preview`}
+                    loading="eager" decoding="async" alt={`${item.title} preview`}
                     aria-hidden={index !== i} />
                 ))}
               </div>

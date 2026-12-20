@@ -139,15 +139,6 @@
   transition: 0.5s;
 }
 
-.loading-content span {
-  font-weight: 300;
-  position: absolute;
-  top: 50%;
-  right: 0;
-  transform: translateY(-50%);
-  opacity: 0.7;
-}
-
 .loading-box {
   display: none;
 }
@@ -159,17 +150,21 @@
 
 .loading-cursor-block {
   display: inline-block;
-  width: 3px;
+  width: 0.16em;
   height: 1em;
-  background: #fff;
-  margin-left: 2px;
-  vertical-align: text-bottom;
-  animation: blink 0.7s step-end infinite;
+  background: var(--accentColor);
+  margin-left: 0.18em;
+  vertical-align: -0.11em;
+  animation: loader-blink 0.64s step-end infinite;
 }
 
-@keyframes blink {
-  0%, 100% { opacity: 0; }
-  50% { opacity: 1; }
+@keyframes loader-blink {
+  0%, 100% { opacity: 1; }
+  60% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-cursor-block { animation: none; }
 }
 
 .loading-cursor-inline {

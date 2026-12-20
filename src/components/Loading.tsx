@@ -80,7 +80,7 @@ const Loading = ({ percent }: { percent: number }) => {
         clearAll();
         pause = window.setTimeout(() => {
           setPhase("welcomeErasing");
-        }, 500);
+        }, 800);
       }
     }, 65);
 
@@ -172,7 +172,7 @@ const Loading = ({ percent }: { percent: number }) => {
               <div className="loading-content">
                 <div className="loading-content-in">
                   {loadingText}
-                  {showCursor && <span className="loading-cursor-block" />}
+                  {showCursor && <span key={loadingText} className="loading-cursor-block" aria-hidden="true" />}
                 </div>
               </div>
             </div>

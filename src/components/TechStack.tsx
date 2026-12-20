@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MdVolumeOff, MdVolumeUp, MdArrowOutward } from "react-icons/md";
 import { icons } from "./stackIcons";
-import type { Keyboard3D } from "./utils/keyboard3D";
+import { useStartupScene } from "./utils/useStartupScene";
 import "./styles/Techstack.css";
 
 const projects = {
@@ -86,9 +86,11 @@ function playSwitch(audio: AudioContext) {
   source.start();
 }
 
+const loadScene = () => import("./utils/keyboard3D").then(module => module.createKeyboard);
+
 const TechStack = () => {
   const stage = useRef<HTMLDivElement>(null);
-  const board = useRef<Keyboard3D | null>(null);
+  const board = useStartupScene("keyboard", stage, loadScene);
   const audio = useRef<AudioContext | null>(null);
   const [sound, setSound] = useState(false);
   const [selected, setSelected] = useState(0);
@@ -96,30 +98,14 @@ const TechStack = () => {
   const active = preview ?? selected;
   const tool = tools[active];
 
-  useEffect(() => {
-    const element = stage.current!;
-    let disposed = false;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      import("./utils/keyboard3D").then(({ createKeyboard }) => {
-        if (!disposed) board.current = createKeyboard(element);
-      }).catch((error) => console.warn("Using standard keyboard layout", error));
-    }, { rootMargin: "500px 0px" });
-    observer.observe(element);
-    return () => {
-      disposed = true;
-      observer.disconnect();
-      board.current?.dispose();
-      board.current = null;
-      audio.current?.close();
-      audio.current = null;
-    };
+  useEffect(() => () => {
+    audio.current?.close();
+    audio.current = null;
   }, []);
 
   useEffect(() => {
     board.current?.highlight(active, preview !== null);
-  }, [active, preview]);
+  }, [active, preview, board]);
 
   function toggleSound() {
     if (!sound) {

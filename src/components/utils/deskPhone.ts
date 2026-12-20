@@ -171,6 +171,8 @@ export function createPhone(stage: HTMLDivElement): DeskPhone {
   motion.addEventListener("change", highlight);
   resize();
   highlight();
+  cancelAnimationFrame(frame);
+  draw();
   stage.classList.add("phone-ready");
 
   return {

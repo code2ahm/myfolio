@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { FaGithub, FaInstagram, FaLinkedinIn } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
 import { MdArrowOutward, MdArrowUpward, MdCheck, MdContentCopy, MdOutlineMail } from "react-icons/md";
-import type { DeskPhone } from "./utils/deskPhone";
+import { useStartupScene } from "./utils/useStartupScene";
 import { smoother } from "./Navbar";
 import "./styles/Contact.css";
 
@@ -15,9 +15,11 @@ const contacts = [
   { label: "X", address: "@ahm4sure", href: "https://x.com/ahm4sure", Icon: FaXTwitter },
 ];
 
+const loadScene = () => import("./utils/deskPhone").then(module => module.createPhone);
+
 export default function Contact() {
   const stage = useRef<HTMLDivElement>(null);
-  const phone = useRef<DeskPhone | null>(null);
+  const phone = useStartupScene("phone", stage, loadScene);
   const [active, setActive] = useState(-1);
   const [feedback, setFeedback] = useState("");
   const timer = useRef<number>();
@@ -25,24 +27,8 @@ export default function Contact() {
   const message = feedback || selected?.label || (active === 5 ? "Copy email" : "Let's talk");
   const address = feedback && feedback !== "Connecting" ? email : selected?.address || email;
 
-  useEffect(() => {
-    const element = stage.current!;
-    let disposed = false;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      import("./utils/deskPhone").then(({ createPhone }) => {
-        if (!disposed) phone.current = createPhone(element);
-      }).catch(() => element.classList.add("phone-static"));
-    }, { rootMargin: "450px" });
-    observer.observe(element);
-    return () => {
-      disposed = true;
-      observer.disconnect();
-      window.clearTimeout(timer.current);
-      phone.current?.dispose();
-      phone.current = null;
-    };
+  useEffect(() => () => {
+    window.clearTimeout(timer.current);
   }, []);
 
   function notify(text: string) {

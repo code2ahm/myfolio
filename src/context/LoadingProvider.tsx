@@ -8,25 +8,33 @@ import {
 } from "react";
 import Loading from "../components/Loading";
 
+// Weights represent startup work. A fast scene cannot finish another scene's share.
+const weights = { character: 50, previews: 20, monitor: 9, keyboard: 9, phone: 8, page: 4 };
+type Task = keyof typeof weights;
+
 interface LoadingType {
   isLoading: boolean;
   setIsLoading: (state: boolean) => void;
-  setLoading: (percent: number) => void;
+  report: (task: Task, percent: number) => void;
 }
 
 export const LoadingContext = createContext<LoadingType | null>(null);
 
 export const LoadingProvider = ({ children }: PropsWithChildren) => {
   const [isLoading, setIsLoading] = useState(true);
-  const [loading, setProgress] = useState(0);
-  const setLoading = useCallback((percent: number) => {
-    setProgress((current) => Math.max(current, percent));
+  const [progress, setProgress] = useState<Partial<Record<Task, number>>>({});
+  const report = useCallback((task: Task, percent: number) => {
+    setProgress(current => (current[task] ?? 0) >= percent
+      ? current : { ...current, [task]: Math.min(percent, 100) });
   }, []);
+  const loading = Math.floor((Object.keys(weights) as Task[]).reduce(
+    (total, task) => total + weights[task] * (progress[task] ?? 0), 0,
+  ) / 100);
 
   const value = {
     isLoading,
     setIsLoading,
-    setLoading,
+    report,
   };
 
   useEffect(() => {
@@ -39,14 +47,6 @@ export const LoadingProvider = ({ children }: PropsWithChildren) => {
       document.body.style.overflow = "";
     };
   }, [isLoading]);
-
-  useEffect(() => {
-    if (loading >= 100) return;
-
-    // Allow the static fallback if the scene stops reporting progress.
-    const timeout = window.setTimeout(() => setLoading(100), 20000);
-    return () => window.clearTimeout(timeout);
-  }, [loading, setLoading]);
 
   useEffect(() => {
     if (!isLoading) {

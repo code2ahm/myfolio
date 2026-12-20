@@ -197,10 +197,15 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
       requestDraw();
     },
   });
-  scroll = trigger.progress;
   const observer = new ResizeObserver(resize);
   observer.observe(element);
   resize();
+  // Upload every keycap once behind the loader, even when offscreen.
+  cancelAnimationFrame(frame);
+  scroll = 0.5;
+  draw(performance.now());
+  scroll = trigger.progress;
+  requestDraw();
   element.classList.add("is-3d");
   const tiltX = gsap.quickTo(tilt, "x", { duration: 0.36, ease: "power2.out", onUpdate: requestDraw });
   const tiltY = gsap.quickTo(tilt, "y", { duration: 0.36, ease: "power2.out", onUpdate: requestDraw });

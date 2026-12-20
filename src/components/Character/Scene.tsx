@@ -12,7 +12,7 @@ const Scene = () => {
   const hoverDivRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef(new THREE.Scene());
   const startIntro = useRef<(() => void) | null>(null);
-  const { isLoading, setLoading } = useLoading();
+  const { isLoading, report } = useLoading();
   const [isCharacterReady, setIsCharacterReady] = useState(false);
 
   useEffect(() => {
@@ -25,7 +25,7 @@ const Scene = () => {
       const controller = new AbortController();
       const { signal } = controller;
       const reportProgress = (percent: number) => {
-        if (!signal.aborted) setLoading(percent);
+        if (!signal.aborted) report("character", percent);
       };
       reportProgress(5);
       let loadedCharacter: THREE.Object3D | null = null;
@@ -35,11 +35,18 @@ const Scene = () => {
       const aspect = container.width / container.height;
       const scene = sceneRef.current;
 
-      const renderer = new THREE.WebGLRenderer({
-        alpha: true,
-        antialias: window.devicePixelRatio < 1.75,
-        powerPreference: "high-performance",
-      });
+      let renderer: THREE.WebGLRenderer;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          alpha: true,
+          antialias: window.devicePixelRatio < 1.75,
+          powerPreference: "high-performance",
+        });
+      } catch (error) {
+        console.warn("Using the static character preview", error);
+        reportProgress(100);
+        return;
+      }
       renderer.setSize(container.width, container.height);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -127,7 +134,7 @@ const Scene = () => {
         renderer.domElement.remove();
       };
     }
-  }, [setLoading]);
+  }, [report]);
 
   return (
     <>
