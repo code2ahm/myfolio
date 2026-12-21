@@ -15,10 +15,10 @@ function applyTheme(light: boolean) {
 
 function ParticleFall() {
   const [particles] = useState(() => Array.from({ length: 24 }, () => {
-    const right = Math.random() < .82;
+    const right = Math.random() < .94;
     return {
-      x: (Math.random() - .5) * 12,
-      drift: right ? 8 + Math.random() * 65 : -5 - Math.random() * 28,
+      x: (Math.random() - .25) * 24,
+      drift: right ? 16 + Math.random() * 110 : -5 - Math.random() * 28,
       delay: Math.random() * 2.5,
       duration: 7 + Math.random() * 5,
       size: 7 + Math.random() * 8,
@@ -63,19 +63,21 @@ export default function ThemeCord() {
       const ctx = audio.current ??= new AudioContext();
       void ctx.resume().catch(() => {});
       const t = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(on ? 420 : 300, t);
-      osc.frequency.exponentialRampToValueAtTime(on ? 680 : 170, t + .055);
-      gain.gain.setValueAtTime(.0001, t);
-      gain.gain.exponentialRampToValueAtTime(.65, t + .006);
-      gain.gain.exponentialRampToValueAtTime(.0001, t + .085);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + .09);
-      osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+      // Spring release followed by the lower clack of the switch housing.
+      for (const [delay, pitch, volume] of [[0, 3200, .42], [on ? .038 : .052, on ? 1150 : 790, .8]]) {
+        const sample = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * .1), ctx.sampleRate);
+        const data = sample.getChannelData(0);
+        for (let i = 0; i < data.length; i++) {
+          const time = i / ctx.sampleRate;
+          data[i] = volume * ((Math.random() * 2 - 1) * Math.exp(-time * 190)
+            + .48 * Math.sin(2 * Math.PI * pitch * time) * Math.exp(-time * 95)
+            + .36 * Math.sin(2 * Math.PI * 245 * time) * Math.exp(-time * 65));
+        }
+        const source = ctx.createBufferSource();
+        source.buffer = sample;
+        source.connect(ctx.destination);
+        source.start(t + delay);
+      }
     } catch {
       // Audio support is optional.
     }
