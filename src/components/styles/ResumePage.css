@@ -618,3 +618,26 @@
     50% { transform: rotate(-8deg) translateY(3px); }
   }
 }
+
+.bug-scoreboard { z-index:2; }
+.bug-arena { overflow:clip; }
+.beetle { display:block; width:54px; pointer-events:none; }
+.catch-streak {
+ position:absolute; top:110%; left:50%; transform:translateX(-50%);
+ font:800 16px monospace; color:#172d23; background:#c7ff74;
+ padding:4px 12px; border-radius:16px; box-shadow:0 4px 0 #336638;
+}
+@media(prefers-reduced-motion:no-preference) {
+ .catch-streak { animation:catch-pop .32s ease-out; }
+ @keyframes catch-pop { 50% { transform:translateX(-50%) rotate(-6deg) scale(1.2); } }
+ .bug-wings { transform-origin:40px 29px; animation:flutter .085s ease-in-out infinite alternate; }
+ @keyframes flutter { to { transform:rotate(20deg) scaleY(.47); } }
+ .slime-burst {
+   position:absolute; top:50%; left:50%; width:7px; height:7px;
+   background:#aff552; border-radius:50%;
+   box-shadow:42px -35px #c3ff55,-34px -57px #86e831,-60px 4px #bcfc54,55px 23px #7ee02b,
+    24px 52px #52cd36,-50px 42px #7ec22a,4px -57px #64df28;
+   animation:slime-flight .48s ease-out both;
+ }
+ @keyframes slime-flight { from { transform:scale(.2); } to { transform:translateY(22px) scale(1.65); opacity:0; } }
+}
