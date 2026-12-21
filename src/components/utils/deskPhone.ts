@@ -21,16 +21,16 @@ export function createPhone(stage: HTMLDivElement): DeskPhone {
   scene.add(phone);
   const key = new THREE.DirectionalLight(0xe1efff, 2.7);
   key.position.set(-4, 6, 4);
-  const edge = new THREE.DirectionalLight(0x55ffdf, 3.8);
-  edge.position.set(4, 2, -2);
+  const edge = new THREE.DirectionalLight(0x7cafff, 2.65);
+  edge.position.set(4, 1, -2);
   scene.add(key, edge, new THREE.HemisphereLight(0xe7efff, 0x707da2, 1.5));
 
-  const matte = (color: number) =>
-    new THREE.MeshStandardMaterial({ color, metalness: .025, roughness: .9 });
-  const slate = matte(0x303b4e);
-  const trim = matte(0x62728a);
-  const dark = matte(0x101621);
-  const grip = matte(0x243044);
+  const plastic = (color: number, roughness = .55) =>
+    new THREE.MeshStandardMaterial({ color, metalness: .035, roughness });
+  const slate = plastic(0x38465f);
+  const trim = plastic(0x62728a, .46);
+  const dark = plastic(0x101621, .62);
+  const grip = plastic(0x2e3b53);
   const cyan = new THREE.MeshBasicMaterial({ color: 0x59f4d9 });
   const lcd = new THREE.MeshBasicMaterial({ color: 0x062323 });
   function box<T extends THREE.Material>(w: number, h: number, d: number, r: number, material: T,
@@ -93,7 +93,7 @@ export function createPhone(stage: HTMLDivElement): DeskPhone {
     const x = 1.07 + (i % 3 - 1) * 1.22;
     const y = -0.19 - Math.floor(i / 3) * 1.17;
     box(1.17, 1.09, 0.22, 0.11, dark, x, y, 0.56);
-    const cap = box(1.06, 0.97, 0.41, 0.16, matte(0x414d61), x, y, 0.76);
+    const cap = box(1.06, 0.97, 0.41, 0.16, plastic(0x414d61, .6), x, y, 0.76);
     return { cap, button, press: 0 };
   });
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -185,8 +185,8 @@ export function createPhone(stage: HTMLDivElement): DeskPhone {
   let light = false;
   function updatePalette() {
     light = document.documentElement.dataset.theme === "light";
-    slate.color.setHex(light ? 0xc8d2da : 0x303b4e);
-    grip.color.setHex(light ? 0xe6e7e2 : 0x243044);
+    slate.color.setHex(light ? 0xc8d2da : 0x38465f);
+    grip.color.setHex(light ? 0xe6e7e2 : 0x2e3b53);
     trim.color.setHex(light ? 0x81979c : 0x62728a);
     requestDraw();
   }
