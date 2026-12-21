@@ -4,11 +4,11 @@ import { FaXTwitter } from "react-icons/fa6";
 import { MdArrowOutward, MdArrowUpward, MdCheck, MdContentCopy, MdOutlineMail } from "react-icons/md";
 import { useStartupScene } from "./utils/useStartupScene";
 import { smoother } from "./Navbar";
+import { email } from "./contactEmail";
 import "./styles/Contact.css";
 
-const email = "mru3337@gmail.com";
 const contacts = [
-  { label: "Email", address: email, href: "mailto:" + email, Icon: MdOutlineMail },
+  { label: "Email", address: "Send a message", href: "mailto:" + email, Icon: MdOutlineMail },
   { label: "GitHub", address: "@code2ahm", href: "https://github.com/code2ahm", Icon: FaGithub },
   { label: "LinkedIn", address: "Ahmar Yaseen", href: "https://www.linkedin.com/in/ahm4sure", Icon: FaLinkedinIn },
   { label: "Instagram", address: "@failed.ahm", href: "https://www.instagram.com/failed.ahm", Icon: FaInstagram },
@@ -25,7 +25,7 @@ export default function Contact() {
   const timer = useRef<number>();
   const selected = contacts[active];
   const message = feedback || selected?.label || (active === 5 ? "Copy email" : "Let's talk");
-  const address = feedback && feedback !== "Connecting" ? email : selected?.address || email;
+  const address = selected?.address || "Ahmar Yaseen";
 
   useEffect(() => () => {
     window.clearTimeout(timer.current);
@@ -48,9 +48,7 @@ export default function Contact() {
       await navigator.clipboard.writeText(email);
       notify("Email copied");
     } catch {
-      notify("Email selected");
-      const text = document.querySelector(".contact-email");
-      if (text) window.getSelection()?.selectAllChildren(text);
+      window.prompt("Copy email address", email);
     }
   }
 
@@ -82,7 +80,7 @@ export default function Contact() {
               {item.label}
               <small>@{item.href.split("/").filter(Boolean).pop()}</small>
             </span>
-          ) : <strong className="contact-email">{email}</strong>}
+          ) : <strong className="contact-email">Email me</strong>}
           <MdArrowOutward aria-hidden="true" />
         </>}
       </a>
