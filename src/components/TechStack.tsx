@@ -173,6 +173,8 @@ const TechStack = () => {
   const [sound, setSound] = useState(false);
   const [selected, setSelected] = useState(0);
   const [preview, setPreview] = useState<number | null>(null);
+  // Keep a click pinned while the pointer crosses other keys on its way out.
+  const pinned = useRef(false);
   const active = preview ?? selected;
   const tool = tools[active];
   const ActiveIcon = icons[tool.name];
@@ -201,6 +203,7 @@ const TechStack = () => {
 
   function selectTool(index: number) {
     const next = (index + tools.length) % tools.length;
+    pinned.current = true;
     setSelected(next);
     setPreview(null);
     board.current?.press(next);
@@ -230,9 +233,10 @@ const TechStack = () => {
           </button>
         )}
       </div>
-      <div className="stack-layout" onPointerLeave={() => setPreview(null)}>
+      <div className="stack-layout">
         <div
           className="stack-board"
+          onPointerLeave={() => { pinned.current = false; setPreview(null); }}
           ref={stage}
           role="group"
           aria-label="Technology keyboard"
@@ -250,10 +254,11 @@ const TechStack = () => {
                 aria-pressed={index === selected}
                 data-active={index === active}
                 data-related={item.category === tool.category}
-                onPointerMove={(e) => {
-                  if (e.pointerType === "mouse" && window.innerWidth > 960)
+                onPointerEnter={(e) => {
+                  if (!pinned.current && e.pointerType === "mouse" && window.innerWidth > 960)
                     setPreview(index);
                 }}
+                onPointerLeave={() => setPreview(null)}
                 onFocus={(e) => {
                   if (e.currentTarget.matches(":focus-visible"))
                     setPreview(index);
