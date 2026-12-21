@@ -1,73 +1,76 @@
-import { type PropsWithChildren, useEffect, useState } from "react";
+import { type PropsWithChildren, useEffect, useRef, useState } from "react";
 import { MdArrowDownward, MdArrowOutward } from "react-icons/md";
-import { useLoading } from "../context/LoadingProvider";
-import { icons } from "./stackIcons";
+import { catalog } from "../data/projects";
+import { MdArrowForward, MdArrowBack } from "react-icons/md";
 import "./styles/Landing.css";
 
 const localTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit",
 });
 
-const backgroundSource = `import { useMemo, useState } from "react";
+const featured = [catalog.atlas, catalog.crawl, catalog.stroke];
 
-export default function ProjectGallery({ projects }) {
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("All");
-
-  const categories = useMemo(() => {
-    return ["All", ...new Set(projects.map(item => item.category))];
-  }, [projects]);
-
-  const visibleProjects = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    return projects.filter(project => {
-      const matchesName = project.name.toLowerCase().includes(term);
-      const matchesType = category === "All" || project.category === category;
-      return matchesName && matchesType;
-    });
-  }, [projects, query, category]);
-
+function Terrain() {
+  const terrain = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const svg = terrain.current!;
+    const hero = svg.closest<HTMLElement>(".landing-section")!;
+    const motion = matchMedia("(pointer:fine) and (prefers-reduced-motion:no-preference)");
+    // Change the tilt only when crossing between thirds of the hero.
+    const move = (event: PointerEvent) => {
+      if (!motion.matches || event.pointerType !== "mouse") return;
+      const x = event.clientX / window.innerWidth;
+      const side = x < .38 ? "left" : x > .62 ? "right" : "";
+      if (svg.dataset.side !== side) svg.dataset.side = side;
+    };
+    const reset = () => { delete svg.dataset.side; };
+    hero.addEventListener("pointermove", move);
+    hero.addEventListener("pointerleave", reset);
+    return () => {
+      hero.removeEventListener("pointermove", move);
+      hero.removeEventListener("pointerleave", reset);
+    };
+  }, []);
   return (
-    <section className="project-gallery">
-      <header className="gallery-header">
-        <h2>Selected projects</h2>
-        <input value={query} onChange={event => setQuery(event.target.value)} />
-      </header>
-      <div className="gallery-filters">
-        {categories.map(name => (
-          <button key={name} onClick={() => setCategory(name)}>{name}</button>
-        ))}
-      </div>
-      <div className="gallery-grid">
-        {visibleProjects.map(project => (
-          <ProjectCard key={project.id} project={project} />
-        ))}
-      </div>
-    </section>
+    <svg ref={terrain} className="hero-terrain" viewBox="0 0 1440 800" preserveAspectRatio="none" aria-hidden="true">
+      {Array.from({ length: 36 }, (_, i) => (
+        <path key={i} d={`M-100 ${310 + i * 12} Q140 ${110 + i * 23} 370 ${290 + i * 10}
+          T810 ${280 + i * 9} Q1050 ${30 + i * 20} 1200 ${170 + i * 13} T1600 ${120 + i * 15}`} />
+      ))}
+    </svg>
   );
-}`;
-
-function highlightLine(line: string) {
-  const tokens = line.split(/("[^"]*"|'[^']*'|\b(?:import|from|export|default|function|const|return|new)\b|\b(?:useMemo|useState|map|filter|includes|trim|toLowerCase|setQuery|setCategory)\b|<\/?[\w.-]+)/g);
-  return tokens.map((token, index) => {
-    const kind = /^["']/.test(token) ? "string"
-      : /^(import|from|export|default|function|const|return|new)$/.test(token) ? "keyword"
-      : token.startsWith("<") ? "tag"
-      : /^(useMemo|useState|map|filter|includes|trim|toLowerCase|setQuery|setCategory)$/.test(token) ? "function" : "plain";
-    return <span key={index} className={`syntax-${kind}`}>{token}</span>;
-  });
 }
 
-function CodeBackdrop() {
-  const { isLoading } = useLoading();
+function ProjectDeck() {
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => {
+      if (window.innerWidth > 1024 && !document.hidden && window.scrollY < window.innerHeight)
+        setActive(i => (i + 1) % featured.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [paused]);
+  const project = featured[active];
   return (
-    <div className="hero-editor" aria-hidden="true" data-ready={!isLoading}>
-      {backgroundSource.split("\n").map((line, index) => (
-        <div className="hero-editor-line" key={index} style={{ "--row": index } as React.CSSProperties}>
-          <span className="hero-editor-number">{String(index + 1).padStart(2, "0")}</span>
-          <span className="hero-editor-source">{highlightLine(line || " ")}</span>
-        </div>
-      ))}
+    <div className="hero-deck" data-cursor="disable"
+      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+      onFocus={e => setPaused(e.target.matches(":focus-visible"))}
+      onBlur={() => setPaused(false)}>
+      <div className="deck-preview">
+        {featured.map((item, i) => (
+          <a key={item.slug} href={"/projects#" + item.slug} data-depth={(i - active + 3) % 3}
+            tabIndex={active === i ? 0 : -1} aria-hidden={active !== i}>
+            <img src={item.image} alt={"Open " + item.name} />
+          </a>
+        ))}
+      </div>
+      <div className="deck-controls">
+        <div aria-live={paused ? "polite" : "off"}><small>0{active + 1} / 03</small><a href={"/projects#" + project.slug}><strong>{project.name}</strong> <MdArrowOutward aria-hidden="true" /></a></div>
+        <button aria-label="Show previous project" onClick={() => setActive((active + 2) % 3)}><MdArrowBack /></button>
+        <button aria-label="Show next project" onClick={() => setActive((active + 1) % 3)}><MdArrowForward /></button>
+      </div>
     </div>
   );
 }
@@ -118,22 +121,15 @@ export default function Landing({ children }: PropsWithChildren) {
     <section className="landing-section" id="landingDiv" aria-labelledby="hero-name">
       <div className="landing-container">
         <div className="portrait-light" aria-hidden="true" />
-        <CodeBackdrop />
+        <Terrain />
         <div className="landing-intro">
           <KashmirClock />
           <HeroName />
         </div>
         <div className="landing-info">
           <div className="hero-label"><i /> Full-stack developer</div>
-          <h2>Design meets{" "}<br /><span>engineering.</span></h2>
-          <p>I build tools for tracking habits, practicing typing and finding issues on the web.</p>
-          <div className="hero-specialties" aria-label="Core technologies">
-            {(["React", "TypeScript", "Python"] as const).map(name => {
-              const Icon = icons[name];
-              return <span key={name} title={name} aria-label={name}><Icon aria-hidden="true" /></span>;
-            })}
-            <small>15+ more</small>
-          </div>
+          <p className="mobile-intro">I build web apps and developer tools in Kashmir, between NEET mock tests and late-night coding sessions.</p>
+          <ProjectDeck />
           <a className="landing-projects" href="/projects" data-cursor="disable">
             View projects <MdArrowOutward aria-hidden="true" />
           </a>
