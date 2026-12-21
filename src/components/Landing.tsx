@@ -128,7 +128,7 @@ export default function Landing({ children }: PropsWithChildren) {
         </div>
         <div className="landing-info">
           <div className="hero-label"><i /> Full-stack developer</div>
-          <p className="mobile-intro">I build web apps and developer tools in Kashmir, between NEET mock tests and late-night coding sessions.</p>
+          <p className="mobile-intro">I study biology for NEET and build things for the web. The bugs in my r&eacute;sum&eacute;? Those are there on purpose.</p>
           <ProjectDeck />
           <a className="landing-projects" href="/projects" data-cursor="disable">
             View projects <MdArrowOutward aria-hidden="true" />
