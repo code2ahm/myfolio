@@ -106,7 +106,7 @@ function HeroName() {
     <h1 id="hero-name" aria-label="Ahmar Yaseen">
       {words.map((word, index) => {
         const props = { className: "hero-word", "aria-hidden": true as const, "data-glitch": word };
-        const letters = Array.from(word, (letter, i) => <i key={i}>{letter}</i>);
+        const letters = Array.from(word, (letter, i) => <i key={i} data-letter={letter}>{letter}</i>);
         return index === 0 ? <span key={index} {...props}>{letters}</span> : <em key={index} {...props}>{letters}</em>;
       })}
     </h1>
@@ -125,8 +125,8 @@ export default function Landing({ children }: PropsWithChildren) {
         </div>
         <div className="landing-info">
           <div className="hero-label"><i /> Full-stack developer</div>
-          <h2>Design meets<br /><span>engineering.</span></h2>
-          <p>I build interactive web experiences and tools, with an eye for the details people actually feel.</p>
+          <h2>Design meets{" "}<br /><span>engineering.</span></h2>
+          <p>I build tools for tracking habits, practicing typing and finding issues on the web.</p>
           <div className="hero-specialties" aria-label="Core technologies">
             {(["React", "TypeScript", "Python"] as const).map(name => {
               const Icon = icons[name];
