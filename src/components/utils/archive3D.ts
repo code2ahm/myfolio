@@ -279,7 +279,7 @@ export function createArchive(canvas: HTMLCanvasElement, slots: HTMLElement[]) {
     },
     enter() {
       if (motion.matches) return;
-      gsap.fromTo(disks, { intro: 1 }, { intro: 0, duration: 0.68, stagger: 0.075, ease: "power3.out", onUpdate: redraw });
+      gsap.fromTo(disks, { intro: 1 }, { intro: 0, duration: 0.42, stagger: 0.035, ease: "power3.out", onUpdate: redraw });
     },
     focus(index: number, dx = 0, dy = 0) {
       if (state.focus !== index) {
