@@ -260,3 +260,21 @@ html:has(.chapter-list[open]) { overflow: hidden; }
   .story-index { padding-inline: 12px; }
   .story-home img { width: 32px; height: 32px; }
 }
+
+.story-page header { display:flex; justify-content:space-between; }
+.story-index {
+  position:fixed; bottom:calc(18px + env(safe-area-inset-bottom)); left:50%; translate:-50%;
+  z-index:12; height:52px; padding:0 24px; backdrop-filter:blur(16px);
+  background:#13222de0; box-shadow:inset 0 1px #ffffff44,0 8px 26px #0004;
+  transition:scale .2s;
+}
+.story-index:hover { scale:1.05; }
+.story-page { padding-bottom:90px; }
+.chapter-list { margin:auto auto 22px; max-height:85svh; }
+.chapter-list nav a[aria-current] { background:#39bbac18; border-radius:10px; padding-inline:12px; }
+:root[data-theme=light] :is(.story-chapter,.story-outro,.chapter-list nav a,.chapter-list) { border-color:#9fb9c2; }
+@media(prefers-reduced-motion:no-preference){
+  .chapter-list[open] { animation:chapter-rise .36s cubic-bezier(.18,.84,.32,1) both; }
+  .chapter-list[open] nav a { animation:chapter-rise .33s ease-out both; }
+  @keyframes chapter-rise { from { opacity:0; transform:translateY(38px); } }
+}
