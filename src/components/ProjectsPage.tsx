@@ -21,6 +21,13 @@ const fromUrl = () => projects.findIndex(project => "#" + project.slug === locat
 const wrap = (index: number) => (index + projects.length) % projects.length;
 const tint = (index: number) => ({ "--disk-color": projects[index].color } as CSSProperties);
 
+async function decodePreview(url: string) {
+  const image = new Image();
+  image.src = url;
+  try { await image.decode(); }
+  catch { console.warn("Archive preview unavailable", url); }
+}
+
 function driveSound(ctx: AudioContext, eject: boolean, duration: number) {
   // The disk crosses the slot during the second half of insertion and first half of ejection.
   const start = ctx.currentTime + (eject ? 0 : duration * 0.33);
@@ -268,19 +275,11 @@ export default function ProjectsPage() {
     const media = matchMedia("(max-width: 680px)");
     const resize = () => setSmall(media.matches);
     media.addEventListener("change", resize);
-    let count = 0;
-    const decode = async (url: string) => {
-      const image = new Image();
-      image.src = url;
-      try { await image.decode(); }
-      catch { console.warn("Archive preview unavailable", url); }
-      return image;
-    };
-    const previews = readable.map(i => decode(projects[i].image).then(image => {
-      if (!disposed) report("previews", ++count * 100 / readable.length);
-      return image;
-    }));
-    const page = Promise.all([document.fonts.ready, decode("/images/ahm.png")]).then(() => {
+    const initial = fromUrl();
+    const page = Promise.all([
+      document.fonts.ready,
+      readable.includes(initial) ? decodePreview(projects[initial].image) : undefined,
+    ]).then(() => {
       if (!disposed) report("page", 100);
     });
     async function prepare() {
@@ -288,7 +287,7 @@ export default function ProjectsPage() {
         const module = await import("./utils/archive3D");
         if (disposed) return;
         report("disks", 25);
-        await page;
+        await document.fonts.ready;
         if (disposed) return;
         const slots = Array.from(shelf.current!.querySelectorAll<HTMLElement>(".archive-disk"));
         scene.current = module.createArchive(canvas.current!, slots);
@@ -301,7 +300,7 @@ export default function ProjectsPage() {
       }
     }
     void prepare();
-    void Promise.all(previews);
+    void page;
     return () => {
       disposed = true;
       document.title = originalTitle;
@@ -343,6 +342,8 @@ export default function ProjectsPage() {
       finish();
       return;
     }
+    // Fetch the selected screenshot during insertion instead of blocking the shelf.
+    if (!eject && !corrupted(i)) void decodePreview(projects[i].image);
     busy.current = true;
     setTransition(eject ? "Closing screen" : "Loading disk");
     const duration = eject ? 1.05 : 1.32;
