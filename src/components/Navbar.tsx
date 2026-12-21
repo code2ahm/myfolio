@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { MdOutlineMail, MdNorthEast, MdClose, MdMenu, MdPersonOutline, MdWorkOutline, MdAutoStories, MdCall } from "react-icons/md";
+import { MdOutlineMail, MdNorthEast, MdPersonOutline, MdWorkOutline, MdAutoStories, MdCall } from "react-icons/md";
 import { email } from "./contactEmail";
 import { gsap } from "gsap";
 import { ScrollSmoother } from "gsap/ScrollSmoother";
@@ -10,31 +10,6 @@ gsap.registerPlugin(ScrollSmoother, ScrollTrigger);
 export let smoother: ScrollSmoother;
 
 const Navbar = () => {
-  const [open, setOpen] = useState(false);
-  const toggle = useRef<HTMLButtonElement>(null);
-  const header = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const closeOutside = (event: Event) => {
-      if (!header.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        toggle.current?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", closeOutside);
-    document.addEventListener("focusin", closeOutside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOutside);
-      document.removeEventListener("focusin", closeOutside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
-
   useEffect(() => {
     const path = window.location.pathname;
     if (path === "/projects" || path === "/resume") return;
@@ -88,21 +63,17 @@ const Navbar = () => {
   }, []);
   return (
     <>
-      <header className="header" ref={header}>
-        <a href="/#landingDiv" data-href="#landingDiv" className="navbar-title" data-cursor="disable" onClick={() => setOpen(false)}>
+      <header className="header">
+        <a href="/#landingDiv" data-href="#landingDiv" className="navbar-title" data-cursor="disable">
           <img src="/images/ahm.png" alt="Ahmar Yaseen home" className="navbar-logo" />
         </a>
-        <button type="button" ref={toggle} className="nav-toggle" data-cursor="disable"
-          aria-controls="site-nav" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? <MdClose /> : <MdMenu />} {open ? "Close" : "Menu"}
-        </button>
-        <nav id="site-nav" aria-label="Main" data-open={open} data-cursor="disable" onClick={() => setOpen(false)}>
+        <nav id="site-nav" aria-label="Main" data-cursor="disable">
           <a data-href="#about" href="/#about" aria-label="About"><MdPersonOutline aria-hidden="true" /><span>About</span></a>
           <a data-href="#work" href="/#work" aria-label="Work"><MdWorkOutline aria-hidden="true" /><span>Work</span></a>
           <a href="/story" aria-label="My story"><MdAutoStories aria-hidden="true" /><span>My story</span></a>
           <a data-href="#contact" href="/#contact" aria-label="Contact"><MdCall aria-hidden="true" /><span>Contact</span></a>
         </nav>
-        <a href={"mailto:" + email} className="navbar-connect" data-cursor="disable" onClick={() => setOpen(false)}>
+        <a href={"mailto:" + email} className="navbar-connect" data-cursor="disable">
           Email me
           <span aria-hidden="true"><MdOutlineMail /><MdNorthEast /></span>
         </a>
