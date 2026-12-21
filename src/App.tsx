@@ -22,7 +22,7 @@ const App = () => {
     };
   }, []);
 
-  if (pathname === "/projects") {
+  if (pathname === "/projects" || pathname === "/projects.html") {
     return (
       <LoadingProvider archive>
         <Suspense>
