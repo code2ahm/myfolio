@@ -7,59 +7,47 @@ import { ScrollSmoother } from "gsap/ScrollSmoother";
 import "./styles/Navbar.css";
 
 gsap.registerPlugin(ScrollSmoother, ScrollTrigger);
-export let smoother: ScrollSmoother;
+export let smoother: ScrollSmoother | undefined;
 
 const Navbar = () => {
   useEffect(() => {
     const path = window.location.pathname;
     if (path === "/projects" || path === "/resume") return;
 
-    smoother = ScrollSmoother.create({
-      wrapper: "#smooth-wrapper",
-      content: "#smooth-content",
-      smooth: 1.7,
-      speed: 1.7,
-      effects: true,
-      autoResize: true,
-      ignoreMobileResize: true,
-    });
+    // Keep the native scroll container on phones so sticky scenes track touch
+    // scrolling on the compositor, even when the main thread is busy.
+    const media = gsap.matchMedia();
+    media.add("(min-width: 1025px) and (pointer: fine)", () => {
+      smoother = ScrollSmoother.create({
+        wrapper: "#smooth-wrapper",
+        content: "#smooth-content",
+        smooth: 1.7,
+        speed: 1.7,
+        effects: true,
+        autoResize: true,
+        ignoreMobileResize: true,
+      });
 
-    smoother.scrollTop(0);
-
-    const links = document.querySelectorAll<HTMLAnchorElement>(".header [data-href], .landing-section [data-href]");
-    const cleanupLinks: Array<() => void> = [];
-    links.forEach((element) => {
-      const onClick = (e: MouseEvent) => {
-        // A narrow window can still have smooth scrolling active. Native hash
-        // jumps then move the wrapper without updating scroll-driven scenes.
-        if (!smoother.smooth() || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-        const section = element.dataset.href;
-        if (!section || !document.querySelector(section)) return;
-        e.preventDefault();
-        if (window.innerWidth <= 1024 && window.location.hash !== section) {
-          window.history.pushState(null, "", section);
-        }
-        smoother.scrollTo(section, true, "top top");
+      const links = document.querySelectorAll<HTMLAnchorElement>(".header [data-href], .landing-section [data-href]");
+      const cleanupLinks: Array<() => void> = [];
+      links.forEach((element) => {
+        const onClick = (e: MouseEvent) => {
+          if (!smoother?.smooth() || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+          const section = element.dataset.href;
+          if (!section || !document.querySelector(section)) return;
+          e.preventDefault();
+          smoother.scrollTo(section, true, "top top");
+        };
+        element.addEventListener("click", onClick);
+        cleanupLinks.push(() => element.removeEventListener("click", onClick));
+      });
+      return () => {
+        cleanupLinks.forEach((cleanup) => cleanup());
+        smoother?.kill();
+        smoother = undefined;
       };
-      element.addEventListener("click", onClick);
-      cleanupLinks.push(() => element.removeEventListener("click", onClick));
     });
-    let lastWidth = window.innerWidth;
-    const onResize = () => {
-      if (window.innerWidth <= 1024 && window.innerWidth === lastWidth) return;
-      lastWidth = window.innerWidth;
-      ScrollSmoother.refresh(true);
-    };
-    window.addEventListener("resize", onResize);
-
-    return () => {
-      cleanupLinks.forEach((cleanup) => cleanup());
-      window.removeEventListener("resize", onResize);
-      if (smoother) {
-        smoother.kill();
-        smoother = null as unknown as ScrollSmoother;
-      }
-    };
+    return () => media.revert();
   }, []);
   return (
     <>
