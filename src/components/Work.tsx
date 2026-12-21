@@ -6,11 +6,11 @@ import { catalog } from "../data/projects";
 import "./styles/Work.css";
 
 const projects = [
-  { ...catalog.atlas, subtitle: "Growth tracker platform" },
-  { ...catalog.crawl, subtitle: "Website auditing tool" },
-  { ...catalog.stroke, subtitle: "Typing speed and rhythm" },
-  { ...catalog.ase, name: "Endeavours App", subtitle: "Education management" },
-  { ...catalog.assister, subtitle: "Discord bot" },
+  { ...catalog.atlas, summary: "Plan a day, start a focus timer, and see which habits actually stick. I built the dashboard and the scoring logic behind its streaks and habit charts.", tools: "React / Firebase" },
+  { ...catalog.crawl, summary: "A browser-based auditor that checks performance and accessibility. I built the scan pipeline, report exports, and checks for blocked pages.", tools: "Next.js / Puppeteer / Lighthouse" },
+  { ...catalog.stroke, summary: "A typing test with recorded keyboard sounds. I track each run, plot speed over time, and save personal bests by test format.", tools: "Next.js / TypeScript / Web Audio" },
+  { ...catalog.ase, name: "Endeavours App", summary: "A dashboard for teachers and students. I connected marks, fees, and study materials to individual accounts with separate access for staff.", tools: "Firebase / JavaScript" },
+  { ...catalog.assister, summary: "A Discord assistant with over 200 commands. I automated moderation, role assignments, and voice rooms that disappear when the last person leaves.", tools: "Python / discord.py" },
 ];
 
 type Project = (typeof projects)[number];
@@ -37,12 +37,8 @@ const Work = () => {
   const project = projects[index];
   const display = useRef<HTMLDivElement>(null);
   const monitor = useStartupScene("monitor", display, loadScene);
-  const hoverTimer = useRef<number>();
   const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
 
-  useEffect(() => () => {
-    window.clearTimeout(hoverTimer.current);
-  }, []);
 
   useEffect(() => {
     monitor.current?.select(index);
@@ -74,37 +70,20 @@ const Work = () => {
         <div className="work-header">
           <h2 id="work-title">My <span>Work</span> <small>(featured)</small></h2>
           <a href="/projects" className="work-all-projects" aria-label="View all projects" data-cursor="disable">
-            View all <span>projects</span> <MdArrowOutward aria-hidden="true" />
+            <i className="archive-disks" aria-hidden="true">
+              {[0,1,2].map(i => (
+                <svg key={i} viewBox="0 0 28 28">
+                  <path d="M3 1h18l6 6v18q0 2-2 2H3q-2 0-2-2V3q0-2 2-2Z" fill="currentColor" />
+                  <path d="M7 1h13v10H7zM5 16h18v10H5z" fill="var(--accentColor)" />
+                  <path d="M16 3v6M8 19h12M8 23h8" stroke="currentColor" strokeWidth="1.6" />
+                </svg>
+              ))}
+            </i>
+            View all projects <span><MdArrowOutward aria-hidden="true" /></span>
           </a>
         </div>
 
-        <div className="work-showcase">
-          <div className="work-list">
-            {projects.map((item, i) => (
-              <button type="button" key={item.name} className="work-item"
-                aria-pressed={index === i} data-cursor="disable"
-                onPointerMove={(e) => {
-                  if (e.pointerType !== "mouse" || index === i || hoverTimer.current) return;
-                  hoverTimer.current = window.setTimeout(() => {
-                    hoverTimer.current = undefined;
-                    setIndex(i);
-                  }, 55);
-                }}
-                onPointerLeave={() => {
-                  window.clearTimeout(hoverTimer.current);
-                  hoverTimer.current = undefined;
-                }}
-                onFocus={() => setIndex(i)}
-                onClick={() => setIndex(i)}>
-                <span className="work-index">{number(i)}</span>
-                <span>
-                  <strong>{item.name}</strong>
-                  <span className="work-category">{item.subtitle}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-
+        <div className="work-showcase" style={{ "--project": project.color } as React.CSSProperties}>
           <div className="work-viewer">
             <div className="work-monitor" ref={display} data-cursor="disable"
               onPointerDown={startSwipe} onPointerUp={endSwipe}
@@ -129,14 +108,21 @@ const Work = () => {
               <button type="button" aria-label="Previous project" onClick={() => step(-1)} data-cursor="disable">
                 <MdArrowBack />
               </button>
-              <div aria-live="polite" aria-atomic="true">
-                <span className="work-index">{number(index)} / {projects.length.toString().padStart(2, "0")}</span>
-                <strong>{project.name}</strong>
-                <span className="work-category">{project.subtitle}</span>
+              <div className="work-steps">
+                {projects.map((item, i) => <button key={item.slug} type="button" aria-label={"Show " + item.name}
+                  aria-pressed={i === index} onClick={() => setIndex(i)} data-cursor="disable" />)}
               </div>
               <button type="button" aria-label="Next project" onClick={() => step(1)} data-cursor="disable">
                 <MdArrowForward />
               </button>
+            </div>
+          </div>
+          <div aria-live="polite" aria-atomic="true">
+            <div key={project.slug} className="work-story">
+              <small>{number(index)} / {number(projects.length)} &nbsp; {project.category} &nbsp; {project.year}</small>
+              <h3>{project.name}</h3>
+              <p>{project.summary}</p>
+              <div className="work-tech">{project.tools}</div>
             </div>
             <div className="work-links">
               <ProjectLinks project={project} />
