@@ -1,202 +1,109 @@
-import { KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { gsap } from "gsap";
+import { FiArrowUpRight } from "react-icons/fi";
+import { icons } from "./stackIcons";
+import Motherboard from "./Motherboard";
 import "./styles/WhatIDo.css";
 
-const WhatIDo = () => {
-  const [isTouchView, setIsTouchView] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const containerRef = useRef<(HTMLDivElement | null)[]>([]);
+const layers = [
+  {
+    name: "Frontend",
+    description: "I build responsive interfaces with React and TypeScript. In Atlas Coup, I designed the habit charts so you can spot gaps in a routine at a glance, then start a focus session from the same dashboard.",
+    tools: ["React", "Next.js", "TypeScript", "JavaScript", "Tailwind", "CSS3"],
+    project: "Atlas Coup",
+    slug: "atlas-coup",
+  },
+  {
+    name: "Backend",
+    description: "I build APIs and background jobs. In CrawlScope, I run audits in a headless browser and turn the results into reports. I also check for challenge screens so a blocked scan never looks like a healthy page.",
+    tools: ["Node.js", "Express", "Python", "REST APIs"],
+    project: "CrawlScope",
+    slug: "crawlscope",
+  },
+  {
+    name: "Database",
+    description: "I design data models around who needs each record. At ASE, I linked marks, fees and study materials to student accounts in Firebase so teachers can update a class and students can check their own results.",
+    tools: ["Firebase", "MongoDB", "PostgreSQL", "MySQL"],
+    project: "ASE",
+    slug: "ase-kashmir",
+  },
+] as const;
 
-  const setRef = (el: HTMLDivElement | null, index: number) => {
-    containerRef.current[index] = el;
-  };
+export default function WhatIDo() {
+  const section = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
 
   useEffect(() => {
-    const media = window.matchMedia("(hover: none), (pointer: coarse)");
-
-    const updateTouchView = () => {
-      setIsTouchView(media.matches);
-    };
-
-    updateTouchView();
-    media.addEventListener("change", updateTouchView);
-
-    return () => {
-      media.removeEventListener("change", updateTouchView);
-    };
-  }, []);
-
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.disconnect();
+    const root = section.current!;
+    const scene = stage.current!;
+    const media = gsap.matchMedia();
+    media.add({
+      animated: "(prefers-reduced-motion: no-preference) and (min-height: 680px)",
+      smooth: "(min-width: 1025px) and (pointer: fine)",
+    }, context => {
+      if (!context.conditions?.animated) return;
+      // Move within reserved space so ScrollSmoother needs no pin spacer.
+      const move = context.conditions.smooth ? gsap.quickSetter(scene, "y", "px") : null;
+      let distance = 0;
+      let current = -1;
+      function update({ progress }: ScrollTrigger) {
+        move?.(progress * distance);
+        const next = Math.min(2, Math.floor(progress * 3));
+        if (next !== current) {
+          current = next;
+          setActive(next);
         }
-      },
-      { threshold: 0.2 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
+      }
+      const trigger = ScrollTrigger.create({
+        id: "motherboard",
+        trigger: root,
+        start: "top top",
+        end: () => {
+          distance = root.offsetHeight - scene.offsetHeight;
+          return "+=" + distance;
+        },
+        onRefresh: update,
+        onUpdate: update,
+      });
+      return () => {
+        trigger.kill();
+        if (move) gsap.set(scene, { clearProps: "transform" });
+        setActive(0);
+      };
+    });
+    return () => media.revert();
   }, []);
-
-  const toggleActive = (index: number) => {
-    if (!isTouchView) return;
-    setActiveIndex((currentIndex) => (currentIndex === index ? null : index));
-  };
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>, index: number) => {
-    if (!isTouchView) return;
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      toggleActive(index);
-    }
-  };
-
-  const getCardClassName = (index: number) => {
-    const isActive = isTouchView && activeIndex === index;
-    const isSibling =
-      isTouchView && activeIndex !== null && activeIndex !== index;
-
-    return `what-content what-noTouch ${isActive ? "what-content-active" : ""} ${
-      isSibling ? "what-sibling" : ""
-    }`;
-  };
 
   return (
-    <div className={`whatIDO${isVisible ? " what-visible" : ""}`} ref={sectionRef}>
-      <div className="what-box">
-        <h2 className="title">
-          W<span className="hat-h2">HAT</span>
-          <div>
-            I<span className="do-h2"> DO</span>
-          </div>
-        </h2>
-      </div>
-      <div className="what-box">
-        <div className="what-box-in">
-          <div className="what-border2">
-            <svg width="100%">
-              <line
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="100%"
-                stroke="white"
-                strokeWidth="2"
-                strokeDasharray="7,7"
-              />
-              <line
-                x1="100%"
-                y1="0"
-                x2="100%"
-                y2="100%"
-                stroke="white"
-                strokeWidth="2"
-                strokeDasharray="7,7"
-              />
-            </svg>
-          </div>
-          <div
-            className={getCardClassName(0)}
-            ref={(el) => setRef(el, 0)}
-            role={isTouchView ? "button" : undefined}
-            tabIndex={isTouchView ? 0 : undefined}
-            aria-expanded={isTouchView ? activeIndex === 0 : undefined}
-            onClick={() => toggleActive(0)}
-            onKeyDown={(event) => handleKeyDown(event, 0)}
-          >
-            <div className="what-border1">
-              <svg height="100%">
-                <line
-                  x1="0"
-                  y1="0"
-                  x2="100%"
-                  y2="0"
-                  stroke="white"
-                  strokeWidth="2"
-                  strokeDasharray="6,6"
-                />
-                <line
-                  x1="0"
-                  y1="100%"
-                  x2="100%"
-                  y2="100%"
-                  stroke="white"
-                  strokeWidth="2"
-                  strokeDasharray="6,6"
-                />
-              </svg>
-            </div>
-            <div className="what-corner"></div>
-
-            <div className="what-content-in">
-              <h3>FRONTEND</h3>
-              <h4>Building Interactive UIs</h4>
-              <p>
-                Crafting performant, responsive interfaces with modern
-                frameworks. From SPAs to micro-frontends, I deliver
-                pixel-perfect experiences.
-              </p>
-              <h5>Skillset & tools</h5>
-              <div className="what-content-flex">
-                <div className="what-tags">React.js</div>
-                <div className="what-tags">JavaScript</div>
-                <div className="what-tags">Material UI</div>
-                <div className="what-tags">HTML5</div>
-                <div className="what-tags">CSS3</div>
-              </div>
-              <div className="what-arrow"></div>
-            </div>
-          </div>
-          <div
-            className={getCardClassName(1)}
-            ref={(el) => setRef(el, 1)}
-            role={isTouchView ? "button" : undefined}
-            tabIndex={isTouchView ? 0 : undefined}
-            aria-expanded={isTouchView ? activeIndex === 1 : undefined}
-            onClick={() => toggleActive(1)}
-            onKeyDown={(event) => handleKeyDown(event, 1)}
-          >
-            <div className="what-border1">
-              <svg height="100%">
-                <line
-                  x1="0"
-                  y1="100%"
-                  x2="100%"
-                  y2="100%"
-                  stroke="white"
-                  strokeWidth="2"
-                  strokeDasharray="6,6"
-                />
-              </svg>
-            </div>
-            <div className="what-corner"></div>
-            <div className="what-content-in">
-              <h3>BACKEND</h3>
-              <h4>Scalable Server Architecture</h4>
-              <p>
-                Designing robust APIs and microservices. From CMS platforms to
-                complex business logic, I build backends that scale.
-              </p>
-              <h5>Skillset & tools</h5>
-              <div className="what-content-flex">
-                <div className="what-tags">Node.js</div>
-                <div className="what-tags">Firebase</div>
-                <div className="what-tags">NoSQL</div>
-                <div className="what-tags">REST APIs</div>
-                <div className="what-tags">Python</div>
-              </div>
-              <div className="what-arrow"></div>
-            </div>
-          </div>
+    <section className="whatIDO" ref={section} aria-labelledby="what-heading">
+      <div className="what-stage" ref={stage}>
+        <h2 id="what-heading">What <span>I do.</span></h2>
+        <Motherboard active={active} />
+        <div className="what-copy">
+          {layers.map(({ name, description, tools, project, slug }, index) => (
+            <article key={name} className={index === active ? "is-current" : ""}>
+              <h3><span>0{index + 1}</span>{name}</h3>
+              <p>{description}</p>
+              <ul className="what-tools" aria-label={name + " technologies"}>
+                {tools.map(tool => {
+                  const Icon = icons[tool];
+                  return (
+                    <li key={tool} aria-label={tool}>
+                      <Icon aria-hidden="true" />
+                      <span aria-hidden="true">{tool}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <a href={`/projects#${slug}`} data-cursor="disable">
+                Explore {project} <FiArrowUpRight aria-hidden="true" />
+              </a>
+            </article>
+          ))}
         </div>
       </div>
-    </div>
+    </section>
   );
-};
-
-export default WhatIDo;
+}
