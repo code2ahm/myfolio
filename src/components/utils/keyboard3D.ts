@@ -11,18 +11,10 @@ export type Keyboard3D = {
   dispose: () => void;
 };
 
-// A narrow crown and a slight dish give the cap a mechanical switch profile.
+// Match the phone buttons' rounded shoulders without narrowing the key face.
 function makeCap() {
-  const geometry = new RoundedBoxGeometry(0.935, 0.935, 0.38, 4, 0.095);
+  const geometry = new RoundedBoxGeometry(0.935, 0.935, 0.38, 4, 0.155);
   const position = geometry.attributes.position;
-  for (let i = 0; i < position.count; i++) {
-    const z = position.getZ(i);
-    const taper = 1 - 0.14 * (z + 0.19) / 0.38;
-    const x = position.getX(i) * taper;
-    const y = position.getY(i) * taper;
-    position.setXYZ(i, x, y, z - (z > 0.18 ? 0.024 * (1 - 5 * x * x) : 0));
-  }
-  geometry.computeVertexNormals();
   // Tint the skirt while leaving the matte crown neutral.
   const colors = new Float32Array(position.count * 3);
   for (let i = 0; i < position.count; i++) {
@@ -43,13 +35,13 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
   const board = new THREE.Group();
   scene.add(board);
   scene.add(new THREE.HemisphereLight(0xe0edff, 0x576481, 1.65));
-  const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-  keyLight.position.set(-3, 5, 5);
-  const edge = new THREE.DirectionalLight(0x60ebd5, 2.15);
-  edge.position.set(4, 2, -1);
+  const keyLight = new THREE.DirectionalLight(0xe7f2ff, 2.35);
+  keyLight.position.set(-3, 6, 3);
+  const edge = new THREE.DirectionalLight(0x7cafff, 2.4);
+  edge.position.set(4, 1, -2);
   scene.add(keyLight, edge);
 
-  const shell = new THREE.MeshStandardMaterial({ color: 0x303a49, metalness: 0.12, roughness: 0.8 });
+  const shell = new THREE.MeshStandardMaterial({ color: 0x38455d, metalness: 0.04, roughness: 0.55 });
   const black = new THREE.MeshStandardMaterial({ color: 0x0a101b, roughness: 0.7 });
   const strip = new THREE.MeshBasicMaterial({ color: 0x46dec8 });
   const chassis = new THREE.Group();
@@ -64,12 +56,12 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
 
   const capShape = makeCap();
   const socketShape = new RoundedBoxGeometry(0.98, 0.98, 0.05, 2, 0.024);
-  const dark = new THREE.Color(0x373e4c);
+  const dark = new THREE.Color(0x414e66);
   const active = new THREE.Color(0x147770);
   const glow = new THREE.Color(0x50ffe1);
   const keys = buttons.map((button) => {
     const cap = new THREE.Mesh(capShape, new THREE.MeshStandardMaterial({
-      vertexColors: true, metalness: 0.02, roughness: 0.88, emissive: 0x0acab0,
+      vertexColors: true, metalness: 0.02, roughness: 0.6, emissive: 0x0acab0,
     }));
     const socket = new THREE.Mesh(socketShape, new THREE.MeshBasicMaterial());
     board.add(cap, socket);
@@ -92,8 +84,8 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
   let light = false;
   function updatePalette() {
     light = document.documentElement.dataset.theme === "light";
-    shell.color.setHex(light ? 0xb0bdca : 0x303a49);
-    dark.setHex(light ? 0xd9e3e6 : 0x373e4c);
+    shell.color.setHex(light ? 0xb0bdca : 0x38455d);
+    dark.setHex(light ? 0xd9e3e6 : 0x414e66);
     black.color.setHex(light ? 0x748893 : 0x0a101b);
     requestDraw();
   }
@@ -111,14 +103,16 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
     const dt = Math.min(50, now - previous);
     previous = now;
     const blend = reduced ? 1 : 1 - Math.exp(-dt / 65);
-    const progress = reduced || compact ? 1 : THREE.MathUtils.clamp(Math.min(scroll / 0.33, (1 - scroll) / 0.25), 0, 1);
+    const progress = reduced ? 1 : THREE.MathUtils.clamp(
+      Math.min(scroll / (compact ? .28 : .33), (1 - scroll) / (compact ? .21 : .25)), 0, 1);
+    const lean = compact && !reduced ? (scroll - .5) * .16 : 0;
     const lift = 1 - progress;
     board.rotation.set(
-      (compact ? -0.43 : -0.51) - lift * 0.54 + tilt.y,
-      (compact ? 0 : -0.15) + tilt.x + lift * 0.3,
-      (compact ? 0 : 0.075) + lift * 0.13, "YXZ",
+      (compact ? -0.43 : -0.51) - lift * (compact ? .36 : .54) + tilt.y + lean,
+      (compact ? -.065 : -.15) + tilt.x + lift * (compact ? .18 : .3) - lean,
+      (compact ? .032 : .075) + lift * (compact ? .075 : .13), "YXZ",
     );
-    board.scale.setScalar(1 - lift * 0.16);
+    board.scale.setScalar((compact ? .96 : 1) - lift * .16);
     board.position.y = lift * (scroll < 0.5 ? -0.5 : 0.5);
     board.updateMatrixWorld();
     const m = board.matrixWorld.elements;
@@ -213,11 +207,20 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
     end: "bottom top",
     onUpdate: (self) => {
       scroll = self.progress;
-      if (!compact) requestDraw();
+      if (!motion.matches) requestDraw();
     },
   });
   const observer = new ResizeObserver(resize);
   observer.observe(element);
+  // Focus navigation can scroll the wrapper before ScrollTrigger catches up.
+  function syncPosition() {
+    const rect = element.getBoundingClientRect();
+    scroll = THREE.MathUtils.clamp((innerHeight - rect.top) / (innerHeight + rect.height), 0, 1);
+    requestDraw();
+  }
+  const visibility = new IntersectionObserver(syncPosition, { threshold: [0, .5, 1] });
+  visibility.observe(element);
+  element.addEventListener("focusin", syncPosition);
   resize();
   // Upload every keycap once behind the loader, even when offscreen.
   cancelAnimationFrame(frame);
@@ -230,7 +233,7 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
   const tiltY = gsap.quickTo(tilt, "y", { duration: 0.36, ease: "power2.out", onUpdate: requestDraw });
 
   function move(event: PointerEvent) {
-    if (compact || motion.matches || event.pointerType !== "mouse") return;
+    if (motion.matches || event.pointerType !== "mouse") return;
     const rect = element.getBoundingClientRect();
     tiltX(((event.clientX - rect.left) / rect.width - 0.5) * 0.17);
     tiltY(((event.clientY - rect.top) / rect.height - 0.5) * 0.15);
@@ -260,6 +263,8 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
       cancelAnimationFrame(frame);
       trigger.kill();
       observer.disconnect();
+      visibility.disconnect();
+      element.removeEventListener("focusin", syncPosition);
       gsap.killTweensOf(tilt);
       element.removeEventListener("pointermove", move);
       element.removeEventListener("pointerleave", resetTilt);
