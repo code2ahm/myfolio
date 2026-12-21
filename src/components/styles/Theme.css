@@ -287,3 +287,16 @@ body:has(.story-page) .theme-cord .cord-hint { display:flex; }
   .story-page header .story-back svg { font-size:23px; }
   .story-home span { display:none; }
 }
+
+@media(max-width:1024px) {
+  body:has(.landing-section) .theme-cord { right:clamp(76px,21vw,128px); }
+  body:has(.landing-section) .theme-cord button { height:94px; }
+  body:has(.landing-section) .theme-cord .cord-hint {
+    display:flex;
+    bottom:42px;
+    right:90%;
+    font-size:clamp(11px,3.2vw,14px);
+    gap:4px;
+  }
+  body:has(.landing-section) .cord-hint svg { width:30px; }
+}
