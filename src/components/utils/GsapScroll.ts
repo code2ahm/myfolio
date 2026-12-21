@@ -117,7 +117,7 @@ export function setCharTimeline(
 
 export function setAllTimeline() {
   // A row starts fading in exactly when the moving dot crosses its top.
-  const anchor = "55%";
+  const anchor = "76%";
   gsap.fromTo(".career-timeline", { maxHeight: "0%" }, {
     maxHeight: "100%",
     ease: "none",
@@ -138,8 +138,8 @@ export function setAllTimeline() {
       scrollTrigger: {
         trigger: entry,
         start: `top ${anchor}`,
-        end: "+=32",
-        scrub: true,
+        end: () => "+=" + gsap.utils.clamp(110, 190, window.innerHeight * .18),
+        scrub: .65,
         invalidateOnRefresh: true,
       },
     });
