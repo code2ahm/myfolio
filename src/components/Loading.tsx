@@ -140,7 +140,7 @@ const Loading = ({ percent }: { percent: number }) => {
     <>
       <div className="loading-header">
         <a href="/#" className="loader-title" data-cursor="disable">
-          <img src="/images/ahm.png" alt="AHM" className="loader-logo" />
+          <img src="/images/ahm.png" alt="Ahmar Yaseen home" className="loader-logo" />
         </a>
         <div className={`loaderGame ${clicked && "loader-out"}`}>
           <div className="loaderGame-container">
