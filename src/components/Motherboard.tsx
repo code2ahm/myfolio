@@ -1,7 +1,7 @@
 // Each face is drawn once. CSS projects the faces and their edges in 3D.
 function Traces() {
   return (
-    <g fill="none" stroke="currentColor" strokeWidth="1.4">
+    <g className="pcb-traces" fill="none" stroke="currentColor" strokeWidth="1.4">
       {[0, 180].map(angle => (
         <g key={angle} transform={`rotate(${angle} 180 120)`}>
           {Array.from({ length: 7 }, (_, i) => (
@@ -107,6 +107,13 @@ function Chip() {
   );
 }
 
+// Extrude each package from its footprint in the board's 360 x 240 coordinates.
+const packages = [
+  [[94, 111, 247, 98]],
+  [[128, 68, 104, 104]],
+  [[30, 36, 300, 72], [30, 132, 300, 72]],
+];
+
 const faces = [
   { Base: Memory, Detail: Modules, layer: 2 },
   { Base: Processor, Detail: Chip, layer: 1 },
@@ -138,7 +145,7 @@ export default function Motherboard({ active }: { active: number }) {
         </defs>
       </svg>
       {faces.map(({ Base, Detail, layer }) => (
-        <div key={layer} className={`pcb-layer pcb-layer-${layer}`}>
+        <div key={layer} data-layer={layer} className={`pcb-layer pcb-layer-${layer}`}>
           <div className="pcb-plane">
             <svg viewBox="0 0 360 240">
               <Base />
@@ -147,6 +154,14 @@ export default function Motherboard({ active }: { active: number }) {
               )))}
               <path d="M0 239H359V0" fill="none" stroke="#c5fffb" strokeWidth="2" />
             </svg>
+            {packages[layer].map(([x,y,w,h]) => (
+              <div key={y} className="pcb-package" style={{
+                left: x / 360 * 100 + "%", top: y / 240 * 100 + "%",
+                width: w / 360 * 100 + "%", height: h / 240 * 100 + "%",
+              }}>
+                <i /><i /><i /><i />
+              </div>
+            ))}
             <svg className="pcb-detail" viewBox="0 0 360 240">
               <Detail />
             </svg>
