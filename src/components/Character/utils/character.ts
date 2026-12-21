@@ -34,18 +34,28 @@ const setCharacter = (
       signal.throwIfAborted();
       onProgress(85);
       const character = gltf.scene;
+      const outfits: (() => void)[] = [];
       character.traverse((child) => {
         if (!(child instanceof THREE.Mesh)) return;
 
-        if (child.name === "BODY.SHIRT" || child.name === "Pant") {
-          const material = child.material.clone() as THREE.MeshStandardMaterial;
-          material.color.set(child.name === "BODY.SHIRT" ? "#8B4513" : "#000000");
-          child.material = material;
+        if (["Material.008", "Material.010"].includes(child.material.name)) {
+          const original = child.material as THREE.MeshStandardMaterial;
+          const material = original.clone();
+          material.map = null;
+          material.color.set("#f8fafc");
+          outfits.push(() => {
+            child.material = document.documentElement.dataset.theme === "light" ? material : original;
+          });
         }
         child.castShadow = true;
         child.receiveShadow = true;
         child.frustumCulled = true;
       });
+      const dress = () => outfits.forEach(update => update());
+      dress();
+      const observer = new MutationObserver(dress);
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+      signal.addEventListener("abort", () => observer.disconnect(), { once: true });
       await renderer.compileAsync(character, camera, scene);
       signal.throwIfAborted();
       onProgress(95);
