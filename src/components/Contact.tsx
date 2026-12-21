@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { FaGithub, FaInstagram, FaLinkedinIn } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
-import { MdArrowOutward, MdArrowUpward, MdCheck, MdContentCopy, MdOutlineMail } from "react-icons/md";
+import { MdArrowOutward, MdCheck, MdContentCopy, MdOutlineMail } from "react-icons/md";
 import { useStartupScene } from "./utils/useStartupScene";
-import { smoother } from "./Navbar";
 import { email } from "./contactEmail";
 import "./styles/Contact.css";
 
@@ -59,9 +58,15 @@ export default function Contact() {
       className: key ? "phone-key" : "contact-link",
       "data-cursor": "disable",
       "data-active": active === index,
-      onPointerEnter: () => setActive(index),
+      onPointerEnter: () => {
+        setActive(index);
+        phone.current?.ring();
+      },
       onPointerLeave: () => setActive(-1),
-      onFocus: () => setActive(index),
+      onFocus: (event: React.FocusEvent) => {
+        setActive(index);
+        if (event.target.matches(":focus-visible")) phone.current?.ring();
+      },
       onBlur: () => setActive(-1),
       onClick: () => activate(index),
     };
@@ -74,7 +79,7 @@ export default function Contact() {
       <a {...props} href={item.href} key={item.label} aria-label={key ? item.label : undefined}
         target={index ? "_blank" : undefined} rel="noopener noreferrer">
         {key ? <Icon aria-hidden="true" /> : <>
-          <span className="contact-number">0{index + 1}</span>
+          <Icon aria-hidden="true" />
           {index ? (
             <span className="contact-profile">
               {item.label}
@@ -90,7 +95,11 @@ export default function Contact() {
   return (
     <section className="contact-section section-container" id="contact" aria-labelledby="contact-heading">
       <div className="contact-grid">
-        <h2 id="contact-heading">Get in <span>touch.</span></h2>
+        <div className="contact-invite">
+          <h2 id="contact-heading">Let&rsquo;s <span>talk.</span></h2>
+          <p>Have a project in mind or a question about something I built?</p>
+        </div>
+        <div className="contact-platforms">{control(1,false)}{control(2,false)}</div>
         <div className="phone-stage" ref={stage} data-cursor="disable" data-active={active >= 0 || !!feedback}>
           <canvas aria-hidden="true" />
           <div className="phone-display" aria-hidden="true">
@@ -105,19 +114,39 @@ export default function Contact() {
             {control(5, true)}
           </div>
         </div>
+        <div className="contact-platforms">{control(3,false)}{control(4,false)}</div>
         <div className="contact-directory">
           <div className="contact-email-row">{control(0, false)}{control(5, false)}</div>
-          {contacts.slice(1).map((_, i) => control(i + 1, false))}
           <span role="status" className="contact-status">{feedback}</span>
         </div>
       </div>
-      <footer>
-        <span>© {new Date().getFullYear()} Ahmar Yaseen</span>
-        <button type="button" data-cursor="disable" onClick={() => {
-          history.replaceState(null, "", location.pathname + location.search);
-          if (smoother) smoother.scrollTo(0, true);
-          else window.scrollTo(0, 0);
-        }}>Back to top <MdArrowUpward /></button>
+      <footer className="sky-signature">
+        <svg viewBox="0 0 1200 304" preserveAspectRatio="none" aria-label="Ahmar Yaseen" role="img">
+          <defs>
+            <linearGradient id="horizon-ink" x2="0" y2="1">
+              <stop stopColor="currentColor" />
+              <stop offset="1" stopColor="var(--accentColor)" />
+            </linearGradient>
+            <linearGradient id="cloud-ink" x2="0" y2="1">
+              <stop stopColor="var(--accentColor)" stopOpacity=".36" />
+              <stop offset=".82" stopColor="var(--backgroundColor)" />
+            </linearGradient>
+            <path id="cloud-bank" d="M-180 172 Q-90 82 16 162 C68 98 170 124 186 196 Q247 158 307 219 Q392 183 445 234 Q535 207 605 251 Q680 194 762 226 Q815 174 899 205 C918 154 972 153 999 164 C1041 78 1143 91 1170 142 Q1260 100 1380 152 V390 H-180Z" />
+          </defs>
+          <g transform="translate(0 -64)" opacity=".55">
+            <use className="sky-drift" href="#cloud-bank" fill="url(#cloud-ink)" />
+          </g>
+          <text x="600" y="232" textAnchor="middle" textLength="1220" lengthAdjust="spacingAndGlyphs" fill="url(#horizon-ink)">AHMAR YASEEN</text>
+          <g transform="translate(0 6)">
+            <g className="sky-drift">
+              <use href="#cloud-bank" fill="var(--backgroundColor)" />
+              <use href="#cloud-bank" fill="url(#cloud-ink)" />
+            </g>
+          </g>
+          <g transform="translate(1200 42) scale(-1 1)">
+            <use className="sky-drift" href="#cloud-bank" fill="var(--backgroundColor)" />
+          </g>
+        </svg>
       </footer>
     </section>
   );
