@@ -28,6 +28,6 @@ export function initialFX() {
   gsap.from(
     [".landing-location", ".landing-intro h1 span", ".landing-intro h1 em",
       ".landing-info h2", ".landing-info p", ".landing-projects", ".landing-scroll"],
-    { opacity: 0, y: 28, duration: .9, stagger: .09, ease: "power3.out", clearProps: "transform,opacity" },
+    { opacity: 0, y: window.innerWidth <= 1024 ? 8 : 28, duration: .9, stagger: .09, ease: "power3.out", clearProps: "transform,opacity" },
   );
 }
