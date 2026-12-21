@@ -48,7 +48,9 @@ const Scene = () => {
         return;
       }
       renderer.setSize(container.width, container.height);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      const mobile = matchMedia("(max-width:1024px)");
+      const maxRatio = () => Math.min(window.devicePixelRatio, mobile.matches ? 1.75 : 1.5);
+      renderer.setPixelRatio(maxRatio());
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1;
       canvas.appendChild(renderer.domElement);
@@ -114,18 +116,35 @@ const Scene = () => {
         ? createHeadMotion(hoverDivRef.current, signal)
         : undefined;
       let frameId = 0, started = false, visible = false;
-      let previous = 0, slowFrames = 0, samples = 0;
+      let previous = 0, slowFrames = 0, samples = 0, fastWindows = 0;
+      let lastRender = 0;
+      // Keep the portrait sharp without rendering every refresh on 90/120 Hz phones.
+      const onViewportChange = () => {
+        renderer.setPixelRatio(maxRatio());
+        previous = lastRender = samples = slowFrames = fastWindows = 0;
+      };
+      mobile.addEventListener("change", onViewportChange, { signal });
       const animate = (time: number) => {
         frameId = requestAnimationFrame(animate);
-        // Reduce pixel work only after sustained missed frames, not a single long task.
-        if (previous && window.innerWidth <= 1024 && renderer.getPixelRatio() > 1) {
-          if (time - previous > 25) slowFrames++;
-          if (++samples === 40) {
-            if (slowFrames >= 24) renderer.setPixelRatio(1);
+        if (mobile.matches) {
+          if (previous && time - previous > 27) slowFrames++;
+          if (++samples === 60) {
+            const ratio = renderer.getPixelRatio();
+            const floor = Math.min(maxRatio(), 1.25);
+            fastWindows = slowFrames < 3 ? fastWindows + 1 : 0;
+            if (slowFrames >= 18 && ratio > floor) {
+              renderer.setPixelRatio(Math.max(floor, ratio - .25));
+            } else if (fastWindows >= 4 && ratio < maxRatio()) {
+              renderer.setPixelRatio(Math.min(maxRatio(), ratio + .25));
+              fastWindows = 0;
+            }
             samples = slowFrames = 0;
           }
+          previous = time;
+          const interval = 1000 / (renderer.getPixelRatio() <= 1.25 ? 30 : 60);
+          if (time - lastRender < interval - 1) return;
+          lastRender = !lastRender || time - lastRender > interval * 2 ? time : lastRender + interval;
         }
-        previous = time;
         const delta = Math.min(clock.getDelta(), 0.08);
         if (animations) {
           const typingSpeed = animations.update(delta);
@@ -139,7 +158,7 @@ const Scene = () => {
           if (!frameId) frameId = requestAnimationFrame(animate);
         } else {
           cancelAnimationFrame(frameId);
-          frameId = previous = 0;
+          frameId = previous = lastRender = samples = slowFrames = fastWindows = 0;
         }
       }
       const visibility = new IntersectionObserver(([entry]) => {
