@@ -285,7 +285,7 @@
     margin-top: 18px;
   }
   .stack-board {
-    aspect-ratio: 1.79;
+    aspect-ratio: 1.23;
     width: 100%;
     max-width: 480px;
     justify-self: center;
@@ -362,4 +362,48 @@
     animation: none !important;
   }
   .stack-projects a:is(:hover, :focus-visible, :active) { transform: none; }
+}
+
+:root[data-theme=light] .stack-key:not([data-active=true]),
+:root[data-theme=light] .stack-key:not([data-active=true]) .stack-symbol,
+:root[data-theme=light] .phone-key:not([data-active=true]) { color:#183142; }
+@media(max-width:599px){
+  .stack-board { aspect-ratio:1.23; grid-template-columns:repeat(5,1fr); }
+  .stack-layout { gap:12px; }
+  .stack-info { border-top:1px solid #849aa650; padding-top:16px; }
+  .stack-info p { font-size:16px; line-height:1.55; }
+  .stack-key[data-active=true] .stack-symbol { filter:drop-shadow(0 0 6px #80ffebaa); }
+}
+
+.stack-emblem { display:none; }
+@media(max-width:599px){
+ .stack-board:not(.is-3d) .stack-key:is(:nth-last-child(3),:last-child) {
+   grid-column:span 2; aspect-ratio:2;
+ }
+ .stack-board .stack-key:is(:nth-last-child(3),:last-child) { flex-direction:row; gap:5px; }
+ .stack-board .stack-key:is(:nth-last-child(3),:last-child) span:last-child {
+   display:block; font:600 clamp(9px,2.5vw,12px) monospace;
+ }
+ .stack-board .stack-key:is(:nth-last-child(3),:last-child) .stack-symbol { width:calc(var(--unit,54px) * .35); }
+ .stack-board.is-3d canvas { filter:drop-shadow(0 10px 8px #06152242); }
+ .stack-info { border:0; padding:14px 0 0; touch-action:pan-y pinch-zoom; }
+ .stack-emblem {
+   position:absolute; display:grid; place-items:center; width:44px; height:48px;
+   color:var(--accentColor); font-size:36px;
+ }
+ .stack-info h3 { font-size:clamp(20px,6.15vw,30px); letter-spacing:-.045em; margin:4px 0 17px; padding:0 84px 0 53px; }
+ .stack-category { margin-left:54px; gap:9px; letter-spacing:.06em; }
+ .stack-browse { top:14px; gap:4px; }
+ .stack-browse button { width:40px; height:44px; }
+ .stack-projects strong { flex-basis:auto; margin-right:5px; }
+ .stack-info p { font-size:15px; line-height:1.52; }
+}
+@media(max-width:365px){
+ .stack-emblem { display:none; }
+ .stack-category { margin-left:0; }
+ .stack-info h3 { padding-left:0; }
+}
+@media(max-width:599px) and (prefers-reduced-motion:no-preference) {
+ .stack-detail { animation:tool-change .25s ease-out; }
+ @keyframes tool-change { from { opacity:0; transform:translateY(7px); } }
 }
