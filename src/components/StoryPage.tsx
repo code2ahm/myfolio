@@ -29,12 +29,15 @@ function StoryHeader() {
   }
 
   return (
+    <>
     <header data-cursor="disable">
       <a href="/" className="story-home">
         <img src="/images/ahm.png" alt="Ahmar Yaseen home" width="48" height="38" />
         <span>My story</span>
       </a>
-      <button className="story-index" aria-haspopup="dialog" onClick={openChapters}>
+      <a className="story-back" href="/#about" aria-label="Back to about"><MdArrowBack /> Back to about</a>
+    </header>
+      <button data-cursor="disable" className="story-index" aria-haspopup="dialog" onClick={openChapters}>
         <MdQueueMusic aria-hidden="true" /> Chapters
       </button>
       <dialog ref={menu} className="chapter-list" aria-labelledby="chapter-title"
@@ -49,7 +52,7 @@ function StoryHeader() {
           </div>
           <nav aria-label="Jump to chapter">
             {chapters.map((name, i) => (
-              <a key={name} href={`#chapter-${i + 1}`} aria-current={i === current ? "location" : undefined}
+              <a key={name} style={{ animationDelay: i * 42 + "ms" }} href={`#chapter-${i + 1}`} aria-current={i === current ? "location" : undefined}
                 onClick={() => menu.current?.close()}>
                 <span>0{i + 1}</span>{name}
                 {i === current ? <MdGraphicEq aria-hidden="true" /> : <MdArrowForward aria-hidden="true" />}
@@ -58,8 +61,7 @@ function StoryHeader() {
           </nav>
         </div>
       </dialog>
-      <a className="story-back" href="/#about"><MdArrowBack /> Back to about</a>
-    </header>
+    </>
   );
 }
 
