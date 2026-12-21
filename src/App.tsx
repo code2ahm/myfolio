@@ -5,6 +5,7 @@ const CharacterModel = lazy(() => import("./components/Character"));
 const MainContainer = lazy(() => import("./components/MainContainer"));
 const ProjectsPage = lazy(() => import("./components/ProjectsPage"));
 const ResumePage = lazy(() => import("./components/ResumePage"));
+const StoryPage = lazy(() => import("./components/StoryPage"));
 import { LoadingProvider } from "./context/LoadingProvider";
 
 const App = () => {
@@ -29,6 +30,10 @@ const App = () => {
         </Suspense>
       </LoadingProvider>
     );
+  }
+
+  if (pathname === "/story" || pathname === "/story.html") {
+    return <Suspense><StoryPage /></Suspense>;
   }
 
   if (pathname === "/resume") {

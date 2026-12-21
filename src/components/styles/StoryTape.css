@@ -1,0 +1,117 @@
+.story-tape {
+  width: 100%;
+  max-width: 680px;
+  justify-self: center;
+  user-select: none;
+}
+.tape-stage { perspective: 1100px; }
+.tape-stage[data-playing="false"] .tape-hub { animation-play-state: paused; }
+.cassette {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 24px 15px #0007);
+  transform: rotateX(var(--tilt-x, 7deg)) rotateY(var(--tilt-y, 12deg)) rotateZ(-8deg);
+  transition: transform .42s ease-out;
+}
+.tape-hub, .tape-wind { transform-box: fill-box; transform-origin: center; }
+.tape-hub { animation: tape-spin 12s linear infinite; }
+.tape-wind { animation: tape-spin .75s cubic-bezier(.2,.75,.2,1); }
+.tape-roll { transition: r .75s ease; }
+@keyframes tape-spin { to { transform: rotate(360deg); } }
+.story-tape nav {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 540px);
+  margin: 12px auto 0;
+}
+.story-tape nav button {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  cursor: pointer;
+  font-size: 23px;
+  border-radius: 50%;
+  color: #e0efed;
+  background: #172732;
+  border: 1px solid #b6fff83d;
+  box-shadow: inset 0 2px 2px #ffffff12, 0 4px 0 #060e14;
+  transition: color .22s, background .22s, transform .2s;
+}
+.story-tape nav button:is(:hover,:focus-visible) {
+  color: #0a151d;
+  background: var(--accentColor);
+  transform: translateY(-2px);
+}
+.story-tape nav button:active { transform: translateY(3px); box-shadow: none; }
+.story-tape nav a {
+  display: block;
+  text-align: center;
+  font-size: clamp(19px, 1.8vw, 29px);
+  font-weight: 600;
+  line-height: 1.18;
+  color: #f4fbff;
+  letter-spacing: -.025em;
+  padding-block: 6px;
+  text-wrap: balance;
+}
+.story-tape small {
+  display: block;
+  font: 600 12px/1.5 monospace;
+  letter-spacing: .14em;
+  color: var(--accentColor);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.story-tape nav a:hover { color: var(--accentColor); }
+.story-tape a svg { color: var(--accentColor); vertical-align: middle; margin-left: 5px; transition: transform .3s; }
+.story-tape a:hover svg { transform: translateY(3px); }
+@media (max-width: 820px) {
+  .story-tape { width: min(100%, 390px); margin: 0 auto 50px; }
+  .tape-stage { width: 92%; margin: 0 auto; }
+  .story-tape nav { gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-tape * { animation: none; transition: none; }
+  .cassette { transform: rotate(-5deg); }
+  html:has(.story-page) { scroll-behavior: auto; }
+}
+
+.tape-progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 1.5vw, 10px);
+  width: min(100%, 440px);
+  margin: clamp(26px, 4vw, 54px) auto 0;
+  min-height: 44px;
+  color: var(--accentColor);
+  font: 13px monospace;
+}
+.tape-progress input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  accent-color: var(--accentColor);
+  cursor: pointer;
+}
+
+.tape-progress button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: #172732;
+  color: #cad9df;
+  font-size: 22px;
+  cursor: pointer;
+}
+.tape-progress button:first-child,
+.tape-progress button[aria-pressed="true"] {
+  background: var(--accentColor);
+  color: #0a151d;
+}
+.tape-progress button:is(:hover, :focus-visible) { outline: 1px solid var(--accentColor); }

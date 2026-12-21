@@ -1,22 +1,29 @@
+import { MdArrowForward } from "react-icons/md";
 import "./styles/About.css";
+import "./styles/WaterFill.css";
 
-const About = () => {
+export default function About() {
   return (
-    <div className="about-section" id="about">
+    <section className="about-section" id="about" aria-labelledby="about-heading">
       <div className="about-me">
-        <h3 className="title">About Me</h3>
-        <p className="para">
-          An entrance exam aspirant. <br />
-          Interested in coding, systems, and human physiology. <br />
-          <br /> 2 years of development experience in Discord.py and modern web
-          development. Built multiple React + Vite applications with Firebase
-          integration, along with Discord bots serving 200k+ users. <br />
-          <br />
-          Focused on building, learning, and staying consistent.
+        <h2 id="about-heading" className="title">About me</h2>
+        <p className="para about-intro">
+          I’m Ahmar Yaseen, a full-stack developer based in <span>Kashmir.</span>
         </p>
+        <p className="para about-summary">
+          I started with HTML and went on to build Python bots that reached
+          over 200,000 Discord users. Today I build web apps with React and
+          TypeScript, including Atlas Coup, a habit tracker and focus timer.
+        </p>
+        <p className="para about-summary">
+          I’m also preparing for NEET. Most days you’ll find me at the library
+          working through mock tests and practice questions. I especially enjoy
+          studying human physiology.
+        </p>
+        <a className="story-link" data-cursor="disable" href="/story">
+          Read my story <MdArrowForward aria-hidden="true" />
+        </a>
       </div>
-    </div>
+    </section>
   );
-};
-
-export default About;
+}

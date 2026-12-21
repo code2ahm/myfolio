@@ -111,3 +111,9 @@ body {
   white-space: nowrap;
   flex-wrap: nowrap;
 }
+
+::selection {
+  color: #08151a;
+  background: var(--accentColor);
+  text-shadow: none;
+}

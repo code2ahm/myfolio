@@ -6,7 +6,7 @@ export default defineConfig({
   appType: "mpa",
   build: {
     rollupOptions: {
-      input: ["index.html", "projects.html", "resume.html"],
+      input: ["index.html", "projects.html", "resume.html", "story.html"],
     },
   },
   server: {
