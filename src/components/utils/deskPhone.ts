@@ -5,7 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
 
-export type DeskPhone = { press: (index: number) => void; dispose: () => void };
+export type DeskPhone = { ring: () => void; press: (index: number) => void; dispose: () => void };
 
 export function createPhone(stage: HTMLDivElement): DeskPhone {
   const display = stage.querySelector<HTMLElement>(".phone-display")!;
@@ -99,38 +99,49 @@ export function createPhone(stage: HTMLDivElement): DeskPhone {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const pose = { time: 0 };
   let audio: AudioContext | undefined;
-  let lastRing = -Infinity;
-  let lastSound = -Infinity;
-  function ring() {
-    const now = performance.now();
-    if (!motion.matches && now - lastRing > 1300) {
-      lastRing = now;
-      gsap.fromTo(pose, { time: 0 }, { time: .82, duration: .82, ease: "none", onUpdate: requestDraw });
-    }
-    if (now - lastSound < 1800 || typeof AudioContext === "undefined" ||
-        (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return;
-    lastSound = now;
-    try {
-      audio ??= new AudioContext();
-      const ctx = audio;
-      void ctx.resume().catch(() => {});
-      // Two short bell strikes with slightly inharmonic overtones.
-      for (const offset of [0, .41]) {
-        const start = ctx.currentTime + offset;
-        for (const [frequency, volume] of [[440,.034], [480,.029], [1327,.009]]) {
-          const tone = ctx.createOscillator();
-          const gain = ctx.createGain();
-          tone.frequency.value = frequency;
-          gain.gain.setValueAtTime(0, start);
-          gain.gain.linearRampToValueAtTime(volume, start + .012);
-          gain.gain.exponentialRampToValueAtTime(.0001, start + .4);
-          tone.connect(gain).connect(ctx.destination);
-          tone.start(start);
-          tone.stop(start + .41);
-        }
+  let sample: AudioBuffer | undefined;
+  let previous: GainNode | undefined;
+  // Two alternating metal bells, driven by a spring-loaded clapper.
+  function bell(ctx: AudioContext) {
+    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * .48), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let n = 0; n < 6; n++) {
+      const start = Math.floor((n * .042) * ctx.sampleRate);
+      const fundamental = n % 2 ? 1055 : 844;
+      for (let i = start; i < data.length; i++) {
+        const t = (i - start) / ctx.sampleRate;
+        const phase = 2 * Math.PI * fundamental * t;
+        const strike = Math.min(1, t * 1500) * (1 - n * .045);
+        data[i] += strike * (
+          .115 * Math.sin(phase) * Math.exp(-15 * t) +
+          .061 * Math.sin(phase * 1.51) * Math.exp(-22 * t) +
+          .035 * Math.sin(phase * 2.68) * Math.exp(-36 * t) +
+          .09 * (Math.random() * 2 - 1) * Math.exp(-420 * t)
+        );
       }
+    }
+    return buffer;
+  }
+  function ring() {
+    if (!motion.matches) {
+      gsap.fromTo(pose, { time: 0 }, { time: .39, duration: .39, overwrite:true, ease:"none", onUpdate:requestDraw });
+    }
+    if (typeof AudioContext === "undefined") return;
+    try {
+      const ctx = audio ??= new AudioContext();
+      if (ctx.state !== "running") {
+        if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+        void ctx.resume().catch(() => {});
+      }
+      sample ??= bell(ctx);
+      previous?.gain.setTargetAtTime(0, ctx.currentTime, .009);
+      const source = ctx.createBufferSource();
+      source.buffer = sample;
+      previous = ctx.createGain();
+      source.connect(previous).connect(ctx.destination);
+      source.start();
     } catch {
-      // The mechanical response still works when audio is unavailable.
+      // The handset still moves if audio is blocked.
     }
   }
   let frame = 0, width = 0, height = 0, unit = 0, progress = 0;
@@ -144,13 +155,15 @@ export function createPhone(stage: HTMLDivElement): DeskPhone {
   function draw() {
     frame = 0;
     const loose = motion.matches ? 0 : 1 - THREE.MathUtils.smoothstep(progress, 0, 1);
-    const beat = pose.time % .41;
-    const shake = motion.matches ? 0 : Math.sin(beat * 114) * Math.max(0, 1 - beat / .36);
+    const beat = pose.time;
+    const envelope = motion.matches || pose.time >= .39 ? 0 : Math.min(1, beat * 65) * Math.max(0, 1 - beat / .36);
+    const shake = envelope * Math.sin(beat * 75);
+    const bounce = envelope * Math.abs(Math.sin(beat * 37.5));
     phone.rotation.set(-0.4 - loose * 0.34, -0.19 - loose * 0.46, -0.105 + loose * 0.24);
-    phone.position.set(0.4 + shake * .022, -0.1 - 0.72 * loose, 0);
+    phone.position.set(0.4 + shake * .038, -0.1 - 0.72 * loose, 0);
     phone.scale.setScalar(1 - loose * 0.16);
-    receiver.position.set(-1.91 + shake * .085, shake * .022, loose * 1.25);
-    receiver.rotation.set(0, shake * .026, shake * .035);
+    receiver.position.set(-1.91 + shake * .12, bounce * .055, loose * 1.25 + bounce * .18);
+    receiver.rotation.set(0, shake * .075, shake * .063);
     receiver.updateMatrix();
     delta.copy(plug).applyMatrix4(receiver.matrix).sub(path.points[0]);
     for (let i = 0; i < wire.count && i < 145 * 9; i++) {
@@ -164,11 +177,23 @@ export function createPhone(stage: HTMLDivElement): DeskPhone {
     caps.forEach(({ cap, button, press }, i) => {
       const active = button.dataset.active === "true";
       cap.position.z = 0.76 + loose * (0.6 + i * 0.13) - press * 0.1;
-      cap.material.color.setHex(active ? 0x13786f : 0x414d61);
+      cap.material.color.setHex(active ? 0x13786f : light ? 0xdce5e8 : 0x414d61);
       project(button, cap.position.x, cap.position.y, cap.position.z + 0.21);
     });
     renderer.render(scene, camera);
   }
+  let light = false;
+  function updatePalette() {
+    light = document.documentElement.dataset.theme === "light";
+    slate.color.setHex(light ? 0xc8d2da : 0x303b4e);
+    grip.color.setHex(light ? 0xe6e7e2 : 0x243044);
+    trim.color.setHex(light ? 0x81979c : 0x62728a);
+    requestDraw();
+  }
+  const palette = new MutationObserver(updatePalette);
+  palette.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  updatePalette();
+
   function requestDraw() {
     if (!frame) frame = requestAnimationFrame(draw);
   }
@@ -193,11 +218,8 @@ export function createPhone(stage: HTMLDivElement): DeskPhone {
   });
   progress = trigger.progress;
   function highlight() {
-    if (stage.dataset.active === "true") ring();
     requestDraw();
   }
-  stage.addEventListener("pointerenter", ring);
-  stage.addEventListener("click", ring);
   const states = new MutationObserver(highlight);
   states.observe(stage, { attributes: true, subtree: true, attributeFilter: ["data-active"] });
   const sizes = new ResizeObserver(resize);
@@ -210,14 +232,14 @@ export function createPhone(stage: HTMLDivElement): DeskPhone {
   stage.classList.add("phone-ready");
 
   return {
+    ring,
     press(index) {
       if (motion.matches) return;
       gsap.fromTo(caps[index], { press: 1 }, { press: 0, duration: 0.27, overwrite: true, onUpdate: requestDraw });
     },
     dispose() {
+      palette.disconnect();
       sizes.disconnect();
-      stage.removeEventListener("pointerenter", ring);
-      stage.removeEventListener("click", ring);
       void audio?.close();
       states.disconnect();
       motion.removeEventListener("change", highlight);
