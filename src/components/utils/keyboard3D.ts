@@ -73,7 +73,7 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
     }));
     const socket = new THREE.Mesh(socketShape, new THREE.MeshBasicMaterial());
     board.add(cap, socket);
-    return { button, cap, socket, x: 0, y: 0, stagger: 0, depth: 0, light: 0 };
+    return { button, cap, socket, x: 0, y: 0, span: 1, stagger: 0, depth: 0, light: 0 };
   });
 
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -89,6 +89,18 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
   let previous = 0;
   const point = new THREE.Vector3();
 
+  let light = false;
+  function updatePalette() {
+    light = document.documentElement.dataset.theme === "light";
+    shell.color.setHex(light ? 0xb0bdca : 0x303a49);
+    dark.setHex(light ? 0xd9e3e6 : 0x373e4c);
+    black.color.setHex(light ? 0x748893 : 0x0a101b);
+    requestDraw();
+  }
+  const palette = new MutationObserver(updatePalette);
+  palette.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  updatePalette();
+
   function requestDraw() {
     if (!frame) frame = requestAnimationFrame(draw);
   }
@@ -102,7 +114,7 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
     const progress = reduced || compact ? 1 : THREE.MathUtils.clamp(Math.min(scroll / 0.33, (1 - scroll) / 0.25), 0, 1);
     const lift = 1 - progress;
     board.rotation.set(
-      (compact ? -0.28 : -0.51) - lift * 0.54 + tilt.y,
+      (compact ? -0.43 : -0.51) - lift * 0.54 + tilt.y,
       (compact ? 0 : -0.15) + tilt.x + lift * 0.3,
       (compact ? 0 : 0.075) + lift * 0.13, "YXZ",
     );
@@ -139,7 +151,7 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
       button.style.transform = `translate(${px}px,${py}px) matrix(${m[0]},${-m[1]},${-m[4]},${m[5]},0,0) translate(-50%,-50%)`;
       button.style.opacity = String(1 - THREE.MathUtils.smoothstep(loose, 0.02, 0.36));
       cap.visible = loose < 0.99;
-      cap.scale.set(1 - loose * 0.55, 1 - loose * 0.55, 1);
+      cap.scale.set(key.span * (1 - loose * 0.55), 1 - loose * 0.55, 1);
     }
     renderer.render(scene, camera);
     if (animating) requestDraw();
@@ -157,7 +169,7 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
     height = element.clientHeight;
     if (!width || !height) return;
     compact = window.matchMedia("(max-width: 599px)").matches;
-    const columns = 6;
+    const columns = compact ? 5 : 6;
     const rows = Math.ceil(keys.length / columns);
     unit = Math.min(width / (columns + (compact ? 0.42 : 0.98)), height / (rows + (compact ? 0.52 : 1.16)));
     renderer.setDrawingBufferSize(width, height, Math.min(window.devicePixelRatio, compact ? 1.5 : 2));
@@ -178,12 +190,16 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
     }
     keys.forEach((key, i) => {
       const row = Math.floor(i / columns);
-      key.x = (i % columns) + (1 - columns) / 2;
+      // Two wide thumb keys frame the last single switch.
+      const thumb = compact && row === 3;
+      key.span = thumb && i !== 16 ? 2 : 1;
+      key.x = thumb ? (i - 16) * 1.5 : (i % columns) + (1 - columns) / 2;
+      key.socket.scale.x = key.span;
       key.y = (rows - 1) / 2 - row - 0.12;
       // Seat the front row first so raised caps clear the row behind them.
       key.stagger = 0.2 * (1 - row / (rows - 1)) + 0.2 * ((i % columns) / (columns - 1));
       key.socket.position.set(key.x, key.y, 0.038);
-      key.button.style.width = `${unit * 0.97}px`;
+      key.button.style.width = `${unit * key.span * 0.97}px`;
       key.button.style.height = `${unit * 0.97}px`;
     });
     element.style.setProperty("--unit", `${unit}px`);
@@ -240,6 +256,7 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
       requestDraw();
     },
     dispose() {
+      palette.disconnect();
       cancelAnimationFrame(frame);
       trigger.kill();
       observer.disconnect();
