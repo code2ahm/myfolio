@@ -31,7 +31,7 @@ function StoryHeader() {
   return (
     <header data-cursor="disable">
       <a href="/" className="story-home">
-        <img src="/images/ahm.png" alt="Ahmar Yaseen home" width="38" height="38" />
+        <img src="/images/ahm.png" alt="Ahmar Yaseen home" width="48" height="38" />
         <span>My story</span>
       </a>
       <button className="story-index" aria-haspopup="dialog" onClick={openChapters}>
