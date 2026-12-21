@@ -19,7 +19,7 @@ export default function handleResize(
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
   ScrollTrigger.getAll().forEach((trigger) => {
-    if (!["work", "techstack", "contact"].includes(trigger.vars.id || "")) {
+    if (!["work", "techstack", "contact", "motherboard"].includes(trigger.vars.id || "")) {
       trigger.kill();
     }
   });
