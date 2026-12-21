@@ -4,19 +4,12 @@ import { smoother } from "../Navbar";
 export function initialFX() {
   if (document.body.dataset.initialFx === "true") {
     smoother?.paused(false);
-    document.body.style.overflowY = "auto";
     return;
   }
 
   document.body.dataset.initialFx = "true";
-  document.body.style.overflowY = "auto";
   smoother?.paused(false);
   document.getElementsByTagName("main")[0].classList.add("main-active");
-  gsap.to("body", {
-    backgroundColor: "#0a0e17",
-    duration: 0.5,
-    delay: 1,
-  });
 
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   gsap.fromTo(
