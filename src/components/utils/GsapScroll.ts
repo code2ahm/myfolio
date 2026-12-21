@@ -26,7 +26,7 @@ export function setCharTimeline(
   const tl3 = gsap.timeline({
     scrollTrigger: {
       trigger: ".whatIDO",
-      start: "top top",
+      start: "bottom bottom",
       end: "bottom top",
       scrub: true,
       invalidateOnRefresh: true,
@@ -72,23 +72,17 @@ export function setCharTimeline(
       tl2
         .to(
           camera.position,
-          { z: 75, y: 8.4, duration: 6, delay: 2, ease: "power3.inOut" },
+          { z: Math.max(75, 134 * window.innerHeight / window.innerWidth), y: 8.4, duration: 6, delay: 2, ease: "power3.inOut" },
           0,
         )
         .to(".about-section", { y: "30%", duration: 6 }, 0)
         .to(".about-section", { opacity: 0, delay: 3, duration: 2 }, 0)
         .set(".character-hover", { pointerEvents: "none" }, 2)
-        .to(".character-model", { xPercent: -62, x: 0, delay: 2, duration: 5 }, 0)
+        .to(".character-model", { xPercent: -57.5, x: 0, delay: 2, duration: 5 }, 0)
         .to(character.rotation, { y: 0.92, x: 0.12, delay: 3, duration: 3 }, 0)
         .to(neckBone!.rotation, { x: 0.6, delay: 2, duration: 3 }, 0)
         .to(monitor.material, { opacity: 1, duration: 0.8, delay: 3.2 }, 0)
         .to(screenLight.material, { opacity: 1, duration: 0.8, delay: 4.5 }, 0)
-        .fromTo(
-          ".what-box-in",
-          { display: "none" },
-          { display: "flex", duration: 0.1, delay: 6 },
-          0,
-        )
         .fromTo(
           monitor.position,
           { y: -10, z: 2 },
@@ -109,7 +103,6 @@ export function setCharTimeline(
           { y: "-100%", duration: 4, ease: "none", delay: 1 },
           0,
         )
-        .fromTo(".whatIDO", { y: 0 }, { y: "15%", duration: 2 }, 0)
         .to(character.rotation, { x: -0.04, duration: 2, delay: 1 }, 0);
     }
   } else {
@@ -118,28 +111,21 @@ export function setCharTimeline(
       gsap.set(".character-hover", { clearProps: "pointerEvents" });
       gsap.set(".about-me", { clearProps: "transform" });
       gsap.set(".about-section", { clearProps: "transform,opacity" });
-      const tM2 = gsap.timeline({
-        scrollTrigger: {
-          trigger: ".what-box-in",
-          start: "top 70%",
-          end: "bottom top",
-        },
-      });
-      tM2.to(".what-box-in", { display: "flex", duration: 0.1, delay: 0 }, 0);
     }
   }
 }
 
 export function setAllTimeline() {
-  // Use the same viewport anchor at both ends for one-to-one scroll travel.
+  // A row starts fading in exactly when the moving dot crosses its top.
+  const anchor = "55%";
   gsap.fromTo(".career-timeline", { maxHeight: "0%" }, {
     maxHeight: "100%",
     ease: "none",
     scrollTrigger: {
       trigger: ".career-info",
       onUpdate: (self) => (self.trigger as HTMLElement).style.setProperty("--dot-visible", self.progress > 0 ? "1" : "0"),
-      start: "top 55%",
-      end: "bottom 55%",
+      start: `top ${anchor}`,
+      end: `bottom ${anchor}`,
       scrub: true,
       invalidateOnRefresh: true,
     },
@@ -151,8 +137,8 @@ export function setAllTimeline() {
       ease: "none",
       scrollTrigger: {
         trigger: entry,
-        start: "top 85%",
-        end: "top 58%",
+        start: `top ${anchor}`,
+        end: "+=32",
         scrub: true,
         invalidateOnRefresh: true,
       },
