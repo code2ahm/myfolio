@@ -114,6 +114,17 @@ export function createMonitor(element: HTMLDivElement): WorkMonitor {
     renderer.render(scene, camera);
   }
 
+  let light = false;
+  function updatePalette() {
+    light = document.documentElement.dataset.theme === "light";
+    slate.color.setHex(light ? 0xbacbd6 : 0x30394a);
+    metal.color.setHex(light ? 0xe1eaf2 : 0x697688);
+    requestDraw();
+  }
+  const palette = new MutationObserver(updatePalette);
+  palette.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  updatePalette();
+
   function requestDraw() {
     if (!disposed && !frame) frame = requestAnimationFrame(render);
   }
@@ -232,6 +243,7 @@ export function createMonitor(element: HTMLDivElement): WorkMonitor {
   return {
     select,
     dispose() {
+      palette.disconnect();
       disposed = true;
       cancelAnimationFrame(frame);
       gsap.killTweensOf([pose, overlay.material]);
