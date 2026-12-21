@@ -27,54 +27,60 @@ function GreenSplat() {
   );
 }
 
+function Beetle({ id }: { id: number }) {
+  return (
+    <svg className="beetle" viewBox="0 0 68 56" aria-hidden="true" stroke="#202631" strokeWidth="2.6" strokeLinecap="round">
+      <path fill="none" d="M19 27Q12 9 6 13M23 23Q21 7 16 6M28 36l-6 12h-6m21-9-1 12h-5m14-14 5 10h6"/>
+      <g className="bug-wings" fill="#d4f9ff" fillOpacity=".91">
+        <ellipse cx="40" cy="16" rx="9" ry="14" transform="rotate(-28 40 16)" />
+        <ellipse cx="51" cy="17" rx="8" ry="16" transform="rotate(47 51 17)" />
+      </g>
+      <ellipse cx="38" cy="32" rx="21" ry="13" fill={["#a3e54e","#ff9366","#ffd44e"][id%3]} />
+      <path d="M40 20q7 9 0 24m10-21q5 9 0 18" fill="none" strokeWidth="4"/>
+      <circle cx="23" cy="31" r="13" fill="#435267"/>
+      <circle cx="14" cy="27" r="8" fill="white"/><circle cx="26" cy="26" r="9" fill="white"/>
+      <path d="M11 27v2m12-3v3" strokeWidth="5"/>
+      <path d="M18 38q5 3 9-1" stroke="white" fill="none" strokeWidth="1.8"/>
+    </svg>
+  );
+}
+
 function playSquish(audio: React.MutableRefObject<AudioContext | null>) {
   try {
     const ctx = audio.current ??= new AudioContext();
-    void ctx.resume().catch(() => {});
-    const t = ctx.currentTime;
-    const length = 1.05;
-    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
-    const samples = buffer.getChannelData(0);
-    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
-    const filter = ctx.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.Q.value = 5;
-    filter.frequency.setValueAtTime(1600, t);
-    filter.frequency.exponentialRampToValueAtTime(340, t + .25);
-    filter.frequency.exponentialRampToValueAtTime(850, t + .42);
-    filter.frequency.exponentialRampToValueAtTime(240, t + .72);
-    filter.frequency.exponentialRampToValueAtTime(120, t + length);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(.0001, t);
-    gain.gain.exponentialRampToValueAtTime(.75, t + .02);
-    gain.gain.exponentialRampToValueAtTime(.16, t + .17);
-    gain.gain.exponentialRampToValueAtTime(.48, t + .28);
-    gain.gain.exponentialRampToValueAtTime(.28, t + .48);
-    gain.gain.exponentialRampToValueAtTime(.07, t + .62);
-    gain.gain.exponentialRampToValueAtTime(.19, t + .73);
-    gain.gain.exponentialRampToValueAtTime(.0001, t + length);
-    const wobble = ctx.createOscillator();
-    const depth = ctx.createGain();
-    wobble.frequency.setValueAtTime(27, t);
-    wobble.frequency.exponentialRampToValueAtTime(9, t + length);
-    depth.gain.value = 110;
-    wobble.connect(depth);
-    depth.connect(filter.frequency);
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    wobble.start(t);
-    noise.start(t);
-    wobble.stop(t + length);
-    noise.stop(t + length);
-    noise.onended = () => {
-      noise.disconnect(); filter.disconnect(); gain.disconnect();
-      wobble.disconnect(); depth.disconnect();
-    };
+    if (ctx.state === "suspended") void ctx.resume().catch(() => {});
+    const rate = ctx.sampleRate;
+    const buffer = ctx.createBuffer(1, Math.ceil(rate * .38), rate);
+    const data = buffer.getChannelData(0);
+    // Short pitched impacts underneath a cluster of brittle shell cracks.
+    function pop(start: number, hz: number, tail: number, volume: number, crunch: number) {
+      const offset = Math.floor(start * rate);
+      let phase = 0;
+      let low = 0;
+      for (let i = offset; i < Math.min(data.length, offset + rate * tail); i++) {
+        const t = (i - offset) / rate / tail;
+        const envelope = Math.min(t * 80, 1) * (1 - t) ** 3;
+        phase += 2 * Math.PI * hz * (.19 + .81 * (1 - t) ** 6) / rate;
+        low += (Math.random() * 2 - 1 - low) * (.65 - .55 * t);
+        data[i] += envelope * (Math.sin(phase) * volume + low * crunch);
+      }
+    }
+    pop(0, 215, .18, .49, .48);
+    pop(.021, 585, .22, .24, .27);
+    for (let i = 0; i < 17; i++) {
+      pop(.006 + .12 * Math.random() ** 2, 1000 + Math.random() * 2500, .009 + Math.random() * .024, .05, .29);
+    }
+    for (let i = 0; i < 6; i++) {
+      pop(.06 + i * .034 + Math.random() * .018, 480 + Math.random() * 680, .095, .2 - i * .021, .1);
+    }
+    for (let i = 0; i < data.length; i++) data[i] = Math.tanh(data[i]);
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = .92 + Math.random() * .16;
+    source.connect(ctx.destination);
+    source.start();
   } catch {
-    // Audio is optional when the browser does not support it.
+    // Keep the game playable on browsers without Web Audio.
   }
 }
 
@@ -84,6 +90,7 @@ function BugGame() {
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
   const [score, setScore] = useState(0);
+  const [streak, setStreak] = useState(0);
   const [missed, setMissed] = useState(0);
   const [bugs, setBugs] = useState<Bug[]>([]);
 
@@ -91,15 +98,19 @@ function BugGame() {
     if (!playing) return;
     let id = 0;
     let timer: number;
+    const allowSprints = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let sprintAt = 4 + Math.floor(Math.random() * 3);
     const spawn = () => {
+      const fast = allowSprints && id + 1 === sprintAt;
+      if (fast) sprintAt += 4 + Math.floor(Math.random() * 3);
       const bug: Bug = {
         id: ++id,
         y: 38 + Math.random() * 43,
-        duration: 5.5 + Math.random() * 2.5,
+        duration: fast ? 1.45 + Math.random() * .65 : 6.5 - id * .065 + Math.random() * 1.8,
         squashed: false,
       };
       setBugs(current => [...current, bug]);
-      if (id < 25) timer = window.setTimeout(spawn, 360 + Math.random() * 420);
+      if (id < 25) timer = window.setTimeout(spawn, Math.max(320, 790 - id * 19) + Math.random() * 250);
     };
     spawn();
     return () => {
@@ -114,6 +125,7 @@ function BugGame() {
   function start() {
     setBugs([]);
     setScore(0);
+    setStreak(0);
     setMissed(0);
     setStarted(true);
     setPlaying(true);
@@ -124,13 +136,17 @@ function BugGame() {
     if (!bug || bug.squashed || !playing) return;
     playSquish(audio);
     setBugs(current => current.map(item => item.id === id ? { ...item, squashed: true, x, hitY } : item));
+    setStreak(n => n + 1);
     setScore(n => n + 1);
   }
 
   function exitBug(id: number) {
     const bug = bugs.find(item => item.id === id);
     if (!bug) return;
-    if (!bug.squashed) setMissed(n => n + 1);
+    if (!bug.squashed) {
+      setMissed(n => n + 1);
+      setStreak(0);
+    }
     setBugs(current => current.filter(item => item.id !== id));
   }
 
@@ -148,6 +164,7 @@ function BugGame() {
       {playing && <div className="bug-arena">
         <div className="bug-scoreboard" role="status">
           <span>🐛 {score} caught</span><span>{missed} lost</span>
+          {streak >= 3 && <strong className="catch-streak" key={score}>{streak}x streak</strong>}
           <button type="button" onClick={() => setPlaying(false)}>Stop</button>
         </div>
         {bugs.map(bug => (
@@ -155,11 +172,18 @@ function BugGame() {
             style={{ top: bug.hitY ?? bug.y + "%", left: bug.x, "--flight": bug.duration + "s" } as React.CSSProperties}
             onAnimationEnd={e => { if (e.target === e.currentTarget) exitBug(bug.id); }}
             aria-label={bug.squashed ? "Bug squashed" : "Squash bug"}
-            disabled={bug.squashed} onClick={e => {
+            disabled={bug.squashed}
+            onPointerDown={e => {
+              if (e.button !== 0) return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              squash(bug.id, e.clientX, e.clientY);
+            }}
+            onClick={e => {
+              if (e.detail !== 0) return;
               const rect = e.currentTarget.getBoundingClientRect();
               squash(bug.id, rect.left + rect.width / 2, rect.top + rect.height / 2);
             }}>
-            {bug.squashed ? <GreenSplat /> : "🐛"}
+            {bug.squashed ? <><GreenSplat /><span className="slime-burst" aria-hidden="true" /></> : <Beetle id={bug.id} />}
           </button>
         ))}
       </div>}
