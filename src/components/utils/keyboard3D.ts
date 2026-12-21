@@ -23,6 +23,13 @@ function makeCap() {
     position.setXYZ(i, x, y, z - (z > 0.18 ? 0.024 * (1 - 5 * x * x) : 0));
   }
   geometry.computeVertexNormals();
+  // Tint the skirt while leaving the matte crown neutral.
+  const colors = new Float32Array(position.count * 3);
+  for (let i = 0; i < position.count; i++) {
+    const side = 1 - THREE.MathUtils.smoothstep(position.getZ(i), .025, .165);
+    colors.set([1 - side * .38, 1 + side * .88, 1 + side * .52], i * 3);
+  }
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   return geometry;
 }
 
@@ -38,11 +45,11 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
   scene.add(new THREE.HemisphereLight(0xe0edff, 0x576481, 1.65));
   const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
   keyLight.position.set(-3, 5, 5);
-  const edge = new THREE.DirectionalLight(0x44fbdc, 2.9);
+  const edge = new THREE.DirectionalLight(0x60ebd5, 2.15);
   edge.position.set(4, 2, -1);
   scene.add(keyLight, edge);
 
-  const shell = new THREE.MeshStandardMaterial({ color: 0x303a49, metalness: 0.55, roughness: 0.39 });
+  const shell = new THREE.MeshStandardMaterial({ color: 0x303a49, metalness: 0.12, roughness: 0.8 });
   const black = new THREE.MeshStandardMaterial({ color: 0x0a101b, roughness: 0.7 });
   const strip = new THREE.MeshBasicMaterial({ color: 0x46dec8 });
   const chassis = new THREE.Group();
@@ -57,12 +64,12 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
 
   const capShape = makeCap();
   const socketShape = new RoundedBoxGeometry(0.98, 0.98, 0.05, 2, 0.024);
-  const dark = new THREE.Color(0x394052);
+  const dark = new THREE.Color(0x373e4c);
   const active = new THREE.Color(0x147770);
   const glow = new THREE.Color(0x50ffe1);
   const keys = buttons.map((button) => {
     const cap = new THREE.Mesh(capShape, new THREE.MeshStandardMaterial({
-      metalness: 0.28, roughness: 0.45, emissive: 0x0acab0,
+      vertexColors: true, metalness: 0.02, roughness: 0.88, emissive: 0x0acab0,
     }));
     const socket = new THREE.Mesh(socketShape, new THREE.MeshBasicMaterial());
     board.add(cap, socket);
@@ -119,7 +126,7 @@ export function createKeyboard(element: HTMLDivElement): Keyboard3D {
       const loose = 1 - THREE.MathUtils.smoothstep(progress, stagger, 0.6 + stagger);
       cap.position.set(x, y + 0.25 * loose, 0.24 - key.depth + loose * 1.4);
       cap.material.color.copy(dark).lerp(active, key.light * 0.89);
-      cap.material.emissiveIntensity = pulse * 0.48 + 0.07 * key.light;
+      cap.material.emissiveIntensity = pulse * 0.22 + 0.07 * key.light;
       const backlight = button.dataset.related === "true" ? 0.19 : 0.016;
       socket.material.color.copy(glow).multiplyScalar(backlight + 0.9 * key.light + pulse * 0.88);
 

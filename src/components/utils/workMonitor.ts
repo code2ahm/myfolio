@@ -10,9 +10,10 @@ export type WorkMonitor = {
   dispose: () => void;
 };
 
-// These two assets are desk mockups. Frame the app inside the center display.
+// Frame the app inside each mockup and keep the typing preview inside its content area.
 // Coordinates are the top-left corner and width of a 16:9 crop in source pixels.
 const appScreens: Record<string, [number, number, number]> = {
+  "/images/strokeit.png": [100, 64, 1718],
   "/images/aseapp.png": [408, 159, 746],
   "/images/assisterbot.png": [492, 212, 720],
 };

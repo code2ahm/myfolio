@@ -1,4 +1,28 @@
+import { catalog } from "../data/projects";
 import "./styles/Career.css";
+
+const experience = [
+  {
+    project: catalog.assister, role: "Bot Developer", title: "Assister (Discord Bot)",
+    summary: "Built a Discord bot in Python with 200+ commands. I handled moderation, automatic roles and event listeners, including temporary voice rooms that clean themselves up when the last member leaves.",
+  },
+  {
+    project: catalog.ase, role: "Backend Developer", title: "ASE - Aadil Sir’s Endeavours",
+    summary: "Built the Firebase backend for student and admin dashboards. I connected marks, fee records and study materials to the accounts that need them, with separate workflows for students and staff.",
+  },
+  {
+    project: catalog.crawl, role: "Full Stack Developer",
+    summary: "Built a website auditor with Next.js, Puppeteer and Lighthouse. I wrote the scan pipeline, report exports and tests for tricky cases like a page that returns HTTP 200 but only shows a challenge screen.",
+  },
+  {
+    project: catalog.atlas, role: "Full Stack Developer",
+    summary: "Built a productivity app with React and Firebase. I connected habits, tasks, goals, journaling and a Pomodoro timer, then wrote the analytics behind streaks and the habit Health Score.",
+  },
+  {
+    project: catalog.stroke, role: "Full Stack Developer",
+    summary: "Built a typing test around recorded keyboard sounds. I wrote the scoring logic for speed and accuracy, plotted WPM over time and kept personal bests separate for each test format.",
+  },
+];
 
 const Career = () => {
   return (
@@ -12,51 +36,18 @@ const Career = () => {
           <div className="career-timeline">
             <div className="career-dot"></div>
           </div>
-          <div className="career-info-box">
-            <div className="career-info-in">
-              <div className="career-role">
-                <h4>Bot Developer</h4>
-                <h5>Assister (Discord Bot)</h5>
+          {experience.map(({ project, role, title, summary }) => (
+            <div className="career-info-box" key={project.slug}>
+              <div className="career-info-in">
+                <div className="career-role">
+                  <h4>{role}</h4>
+                  <h5>{title ?? project.name}</h5>
+                </div>
+                <h3>{project.year}</h3>
               </div>
-              <h3>2025</h3>
+              <p>{summary}</p>
             </div>
-            <p>
-              Built a robust all-in-one Discord bot with Discord.py. Features
-              include advanced anti-nuke protection, automoderation, moderation
-              tools, logging, autoroles, and 200+ utility commands serving
-              active communities.
-            </p>
-          </div>
-          <div className="career-info-box">
-            <div className="career-info-in">
-              <div className="career-role">
-                <h4>Backend Developer</h4>
-                <h5>ASE - Aadil Sir's Endeavours</h5>
-              </div>
-              <h3>2026</h3>
-            </div>
-            <p>
-              Built a CMS-based role management system with React and Firebase,
-              featuring Admin and Student dashboards for managing users, marks,
-              fees, and study materials with secure authentication and real-time
-              data handling.
-            </p>
-          </div>
-          <div className="career-info-box">
-            <div className="career-info-in">
-              <div className="career-role">
-                <h4>Full Stack Developer</h4>
-                <h5>Atlas Coup</h5>
-              </div>
-              <h3>2026</h3>
-            </div>
-            <p>
-              Built a full-stack productivity and habit-tracking application
-              using React, Vite, and Firebase. Features include five integrated
-              tools, a custom Health Score algorithm, real-time sync, PWA
-              support, and a dark-first UI with Framer Motion transitions.
-            </p>
-          </div>
+          ))}
         </div>
       </div>
     </div>

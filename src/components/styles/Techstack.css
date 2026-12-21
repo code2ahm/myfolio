@@ -28,8 +28,7 @@
 
 .stack-heading h2 span,
 .stack-category span:first-child,
-.stack-audio[aria-pressed="true"],
-.stack-projects a svg {
+.stack-audio[aria-pressed="true"] {
   color: var(--accentColor);
 }
 
@@ -110,7 +109,7 @@
   cursor: pointer;
   aspect-ratio: 1;
   border-radius: 11%;
-  background: linear-gradient(#343d4e, #1e2533);
+  background: #323947;
   box-shadow: inset 0 -5px 0 #111824, 0 3px 0 #080b11;
   border: 0;
   padding: 0;
@@ -148,17 +147,13 @@
   display: block;
   width: clamp(22px, calc(var(--unit, 78px) * 0.38), 48px);
   aspect-ratio: 1;
-  filter: drop-shadow(0 1px 3px #0005);
+  color: #fff;
 }
 
 .stack-symbol svg {
   width: 100%;
   height: 100%;
   display: block;
-}
-
-.stack-key[data-active="true"] .stack-symbol {
-  filter: drop-shadow(0 0 8px #67ffe657);
 }
 
 .stack-info {
@@ -196,7 +191,7 @@
 .stack-projects {
   margin-top: 24px;
   flex-wrap: wrap;
-  gap: 4px 18px;
+  gap: 9px;
 }
 
 .stack-projects strong {
@@ -204,9 +199,43 @@
 }
 
 .stack-projects a {
-  gap: 4px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  gap: 8px;
+  padding: 0 15px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid #384858;
+  color: #e5eef6;
+  background: #101924;
   font-size: 14px;
-  min-height: 34px;
+  transition: transform .32s cubic-bezier(.2,.85,.3,1.4), color .22s, border-color .22s, box-shadow .3s;
+}
+
+.stack-projects a svg {
+  font-size: 17px;
+  color: var(--accentColor);
+  transition: color .2s;
+}
+.stack-projects a:is(:hover, :focus-visible) {
+  transform: translateY(-4px) scale(1.055) rotate(-2deg);
+  color: #07141b;
+  border-color: var(--accentColor);
+  box-shadow: 0 7px 24px #2dd4bf24;
+}
+
+.stack-projects a:is(:hover, :focus-visible) svg {
+  color: inherit;
+  animation: stack-launch .43s ease both;
+}
+@keyframes stack-launch {
+  40% { transform: translate(16px,-16px); opacity: 0; }
+  41% { transform: translate(-12px,12px); opacity: 0; }
+  100% { transform: translate(1px,-1px); opacity: 1; }
+}
+.stack-projects a:active {
+  transform: scale(.96);
 }
 
 @media (max-width: 960px) {
@@ -232,7 +261,7 @@
 
   .stack-projects {
     margin-top: 16px;
-    gap: 0 14px;
+    gap: 8px;
   }
 
   .stack-projects a {
@@ -320,9 +349,17 @@
   }
   .stack-browse svg { pointer-events: none; }
   .stack-projects {
-    column-gap: 12px;
+    column-gap: 8px;
   }
   .stack-projects a {
     font-size: 13px;
+    padding: 0 12px;
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stack-projects a, .stack-projects a::before, .stack-projects a svg {
+    transition: none;
+    animation: none !important;
+  }
+  .stack-projects a:is(:hover, :focus-visible, :active) { transform: none; }
 }

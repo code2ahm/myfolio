@@ -1,0 +1,51 @@
+/* A moving scalloped waterline rides above the solid fill. */
+.study-actions :is(a, button), .stack-projects a, .story-link {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  --water: var(--disk-color, var(--accentColor));
+}
+.study-actions a:first-child { --water: #f4fbff; }
+.study-actions :is(a, button)::before, .stack-projects a::before, .story-link::before {
+  content: "";
+  position: absolute;
+  inset: -12px -60px 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 31px 10px at 50% 100%, var(--water) 97%, transparent) 0 0 / 60px 12px repeat-x,
+    linear-gradient(var(--water), var(--water)) 0 11px / 100% 100% no-repeat;
+  transform: translate(-60px, 102%);
+  transition: transform .48s cubic-bezier(.25,.65,.3,1);
+}
+.study-actions :is(a, button):is(:hover,:focus-visible)::before,
+.stack-projects a:is(:hover,:focus-visible)::before,
+.story-link:is(:hover,:focus-visible)::before { transform: translate(0,0); }
+@media (prefers-reduced-motion: reduce) {
+  .study-actions :is(a, button)::before, .stack-projects a::before, .story-link::before { transition: none; }
+}
+
+.story-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  font-size: 15px;
+  font-weight: 550;
+  min-height: 50px;
+  padding-inline: 24px;
+  border-radius: 99px;
+  color: var(--accentColor);
+  border: 1px solid var(--accentColor);
+  transition: color .25s, transform .35s cubic-bezier(.2,.9,.35,1.5), box-shadow .35s;
+}
+.story-link svg { font-size: 21px; transition: transform .3s; }
+.story-link:is(:hover,:focus-visible) {
+  color: #07151a;
+  box-shadow: 0 8px 26px #5eead426;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-link:is(:hover,:focus-visible) { transform: translateY(-3px) scale(1.04); }
+  .story-link:is(:hover,:focus-visible) svg { transform: translateX(4px); }
+  .story-link:active { transform: scale(.97); }
+}

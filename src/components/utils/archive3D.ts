@@ -23,26 +23,32 @@ function label(index: number) {
   c.lineWidth = 6;
   for (let i = 0; i < 22; i++) {
     c.beginPath();
-    switch (index) {
-      case 0:
+    switch (project.slug) {
+      case "atlas-coup":
         c.moveTo(-30, 280 + i * 15);
         c.lineTo(337, 25 + i * 15);
         c.lineTo(465, 128 + i * 15);
         c.lineTo(695, -32 + i * 15);
         c.lineTo(990, 206 + i * 15);
         break;
-      case 1:
+      case "my-portfolio":
         c.ellipse(480, 133, 466, 94, i * 0.085 - 0.9, 0, Math.PI * 2);
         break;
-      case 2:
+      case "crawlscope":
         c.arc(615 - i * 7, 128, 23 + i * 23, 0, Math.PI * 2);
         break;
-      case 3:
+      case "strokeit": {
+        const height = 34 + 184 * Math.abs(Math.sin(i * 0.71) * Math.cos(i * 0.18));
+        c.roundRect(9 + i * 44, 133 - height / 2, 17, height, 8);
+        c.fill();
+        break;
+      }
+      case "ase-kashmir":
         c.moveTo(-8, 30 + i * 13);
         c.quadraticCurveTo(220, -78 + i * 14, 480, 146 + i * 10);
         c.quadraticCurveTo(740, -78 + i * 14, 970, 30 + i * 13);
         break;
-      case 4:
+      case "assister-bot":
         for (let j = 0; j < 6; j++) {
           const h = 6 + 8 * (1 + Math.sin(i * 0.75 + j * 1.2));
           c.fillRect(11 + i * 44, j * 46 + (42 - h) / 2, 35, h);
@@ -65,8 +71,11 @@ function label(index: number) {
   c.font = "bold 111px Geist, Arial, sans-serif";
   c.fillText(project.name, 30, 492, 900);
   c.font = "bold 48px monospace";
-  c.fillText(project.category.toUpperCase(), 36, 605);
-  c.fillText(project.year, 805, 605);
+  if (project.slug === "dcodefuture") c.fillText("BAD SECTOR", 36, 605);
+  else {
+    c.fillText(project.category.toUpperCase(), 36, 605);
+    c.fillText(project.year, 805, 605);
+  }
   const texture = new THREE.CanvasTexture(paper);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
@@ -171,13 +180,20 @@ export function createArchive(canvas: HTMLCanvasElement, slots: HTMLElement[]) {
   scene.add(drive);
   const housing = surface(0x465162);
   const slot = surface(0x020409);
-  const led = new THREE.MeshBasicMaterial({ color: 0x5eead4 });
+
   box(drive, housing, 0, 0, 0, 5.3, 1.16, 0.7, 0.11);
   box(drive, slot, 0, 0, 0.35, 4.55, 0.3, 0.09);
-  box(drive, led, -1.95, -0.36, 0.36, 0.26, 0.055, 0.024);
+  const indicators = Array.from({ length: 8 }, (_, n) => {
+    const light = new THREE.MeshBasicMaterial({ color: 0x192630 });
+    const x = -2.1 + n * 0.38;
+    box(drive, slot, x, -0.36, 0.36, 0.34, 0.2, 0.035);
+    box(drive, light, x, -0.36, 0.39, 0.27, 0.115, 0.025);
+    return light;
+  });
   box(drive, slot, 1.9, -0.36, 0.38, 0.64, 0.17, 0.11);
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const state = { phase: 0, focus: -1, flying: -1, stack: false, current: 0, index: false };
+  const state = { phase: 0, read: 0, fault: false, eject: false, focus: -1, flying: -1, stack: false, current: 0, index: false };
+  let sequence: gsap.core.Timeline | undefined;
   let frame = 0, w = 0, h = 0;
   const mix = THREE.MathUtils.lerp;
   const smooth = THREE.MathUtils.smoothstep;
@@ -186,13 +202,22 @@ export function createArchive(canvas: HTMLCanvasElement, slots: HTMLElement[]) {
     if (state.index || !w || !h) return;
     const origin = canvas.getBoundingClientRect();
     const p = state.phase;
-    const align = smooth(p, 0, 0.53);
-    const insert = smooth(p, 0.52, 1);
+    const align = smooth(p, 0, 0.49);
+    const insert = smooth(p, 0.56, 1);
     const size = Math.min(w * 0.54, h * 0.41, 330);
     const slotY = h * 0.075;
     drive.visible = p > 0;
     drive.scale.setScalar(size / 3.5 * smooth(p, 0, 0.42));
-    drive.position.set(0, slotY + (1 - align) * 100, -size * 0.7);
+    const latch = Math.sin(Math.PI * smooth(p, .86, 1));
+    drive.position.set(0, slotY + (1 - align) * 100 + latch * size * .024, -size * 0.7);
+    if (drive.visible) {
+      const failed = state.fault && !state.eject && state.read >= 0.55;
+      indicators.forEach((light, n) => {
+        const lit = state.read * indicators.length > n;
+        light.color.setHex(failed || (state.eject && state.fault && lit) ? 0xff384d : lit ? 0x4fff93 : 0x182331);
+      });
+      if (failed) drive.position.x = Math.sin(state.read * 78) * size * .025 * (1 - state.read);
+    }
     cut.constant = p > 0.52 ? slotY : 10000;
     disks.forEach(({ disk, shutter, printed, shade, lift, intro, dx, dy }, i) => {
       const flying = i === state.flying;
@@ -210,9 +235,10 @@ export function createArchive(canvas: HTMLCanvasElement, slots: HTMLElement[]) {
       const angle = rank * -0.12 + (i % 2 ? 0.15 : -0.15) * (1 - rise);
       const radius = mix(width * (1 + rise * 0.085), size, align);
       disk.scale.setScalar(radius / 3.5);
-      disk.position.set(mix(x, 0, align), mix(y, slotY - size * 0.31 + size * 0.76 * insert, align) - intro * 80,
+      const arc = Math.sin(align * Math.PI);
+      disk.position.set(mix(x, 0, align), mix(y, slotY - size * 0.31 + size * 0.76 * insert, align) - intro * 80 + arc * size * .17,
         -rank * width * 0.38 + rise * 30);
-      disk.rotation.set(mix(pitch, 1.02, align), mix((dx + 0.09) * rise - 0.08, 0, align),
+      disk.rotation.set(mix(pitch, 1.02, align), mix((dx + 0.09) * rise - 0.08, 0, align) + arc * .24,
         mix(angle + intro * 0.33, 0, align));
       shutter.position.x = -rise * 0.1 - insert * 0.18;
     });
@@ -264,10 +290,14 @@ export function createArchive(canvas: HTMLCanvasElement, slots: HTMLElement[]) {
       }
       if (index >= 0 && !motion.matches) gsap.to(disks[index], { dx, dy, duration: 0.22, overwrite: "auto", onUpdate: redraw });
     },
-    travel(index: number, eject: boolean, duration: number, done: () => void) {
-      state.flying = index;
-      gsap.fromTo(state, { phase: eject ? 1 : 0 }, {
-        phase: eject ? 0 : 1, ease: "none", duration, onUpdate: redraw,
+    travel(index: number, eject: boolean, duration: number, fault: boolean,
+      status: (text: string) => void, chime: (step: number) => void, done: () => void) {
+      const page = canvas.closest<HTMLElement>(".projects-page")!;
+      const scan = { progress: eject ? 1 : 0 };
+      const syncScreen = () => page.style.setProperty("--scan", String(scan.progress));
+      syncScreen();
+      Object.assign(state, { flying: index, fault, eject, phase: eject ? 1 : 0, read: eject ? 1 : 0 });
+      sequence = gsap.timeline({
         onComplete() {
           state.phase = 0;
           state.flying = -1;
@@ -275,8 +305,36 @@ export function createArchive(canvas: HTMLCanvasElement, slots: HTMLElement[]) {
           done();
         },
       });
+      if (eject) {
+        redraw();
+        sequence.to(scan, { progress: 0, duration: .88, ease: "power2.inOut", onUpdate: syncScreen })
+          .call(() => status("Ejecting disk"))
+          .to(state, { phase: 0, ease: "none", duration, onUpdate: redraw })
+          .to(state, { read: 0, duration: .32, ease: "none" }, "<");
+      } else {
+        sequence.to(state, { phase: 1, ease: "none", duration, onUpdate: redraw })
+          .call(() => status("Reading disk"));
+        for (let n = 0; n < (fault ? 4 : indicators.length); n++) {
+          sequence.call(() => {
+            state.read = (n + 1) / indicators.length;
+            redraw();
+            chime(n);
+          }, [], duration + .13 * (n + 1));
+        }
+        if (fault) {
+          sequence.call(() => { status("Read error on disk"); chime(-1); }, [], "+=.16")
+            .to(state, { read: 1, duration: .48, ease: "none", onUpdate: redraw });
+        } else {
+          // Move the already rendered canvas and the project mask in lockstep.
+          sequence.call(() => status("Disk loaded"))
+            .to(scan, { progress: 1, duration: 1.22, delay: .84, ease: "power2.inOut",
+              onUpdate: syncScreen,
+            });
+        }
+      }
     },
     dispose() {
+      sequence?.kill();
       observer.disconnect();
       gsap.killTweensOf([state, ...disks]);
       cancelAnimationFrame(frame);

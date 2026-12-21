@@ -77,18 +77,8 @@ export function setCharTimeline(
         )
         .to(".about-section", { y: "30%", duration: 6 }, 0)
         .to(".about-section", { opacity: 0, delay: 3, duration: 2 }, 0)
-        .fromTo(
-          ".character-model",
-          { pointerEvents: "inherit" },
-          {
-            pointerEvents: "none",
-            xPercent: -62,
-            x: 0,
-            delay: 2,
-            duration: 5,
-          },
-          0,
-        )
+        .set(".character-hover", { pointerEvents: "none" }, 2)
+        .to(".character-model", { xPercent: -62, x: 0, delay: 2, duration: 5 }, 0)
         .to(character.rotation, { y: 0.92, x: 0.12, delay: 3, duration: 3 }, 0)
         .to(neckBone!.rotation, { x: 0.6, delay: 2, duration: 3 }, 0)
         .to(monitor.material, { opacity: 1, duration: 0.8, delay: 3.2 }, 0)
@@ -125,6 +115,7 @@ export function setCharTimeline(
   } else {
     if (character) {
       // Clear desktop parallax so the About text cannot cover the mobile portrait.
+      gsap.set(".character-hover", { clearProps: "pointerEvents" });
       gsap.set(".about-me", { clearProps: "transform" });
       gsap.set(".about-section", { clearProps: "transform,opacity" });
       const tM2 = gsap.timeline({
@@ -140,60 +131,31 @@ export function setCharTimeline(
 }
 
 export function setAllTimeline() {
-  // A stagger initializes later rows only when their turn starts on the first scroll.
-  gsap.set(".career-info-box", { opacity: 0 });
-  const careerTimeline = gsap.timeline({
+  // Use the same viewport anchor at both ends for one-to-one scroll travel.
+  gsap.fromTo(".career-timeline", { maxHeight: "0%" }, {
+    maxHeight: "100%",
+    ease: "none",
     scrollTrigger: {
-      trigger: ".career-section",
-      start: "top 30%",
-      end: "100% center",
+      trigger: ".career-info",
+      onUpdate: (self) => (self.trigger as HTMLElement).style.setProperty("--dot-visible", self.progress > 0 ? "1" : "0"),
+      start: "top 55%",
+      end: "bottom 55%",
       scrub: true,
       invalidateOnRefresh: true,
     },
   });
-  careerTimeline
-    .fromTo(
-      ".career-timeline",
-      { maxHeight: "10%" },
-      { maxHeight: "100%", duration: 0.5 },
-      0,
-    )
 
-    .fromTo(
-      ".career-timeline",
-      { opacity: 0 },
-      { opacity: 1, duration: 0.1 },
-      0,
-    )
-    .to(
-      ".career-info-box",
-      { opacity: 1, stagger: 0.1, duration: 0.5 },
-      0,
-    )
-    .fromTo(
-      ".career-dot",
-      { animationIterationCount: "infinite" },
-      {
-        animationIterationCount: "1",
-        delay: 0.3,
-        duration: 0.1,
+  gsap.utils.toArray<HTMLElement>(".career-info-box").forEach((entry) => {
+    gsap.fromTo(entry, { opacity: 0 }, {
+      opacity: 1,
+      ease: "none",
+      scrollTrigger: {
+        trigger: entry,
+        start: "top 85%",
+        end: "top 58%",
+        scrub: true,
+        invalidateOnRefresh: true,
       },
-      0,
-    );
-
-  if (window.innerWidth > 1024) {
-    careerTimeline.fromTo(
-      ".career-section",
-      { y: 0 },
-      { y: "20%", duration: 0.5, delay: 0.2 },
-      0,
-    );
-  } else {
-    careerTimeline.fromTo(
-      ".career-section",
-      { y: 0 },
-      { y: 0, duration: 0.5, delay: 0.2 },
-      0,
-    );
-  }
+    });
+  });
 }

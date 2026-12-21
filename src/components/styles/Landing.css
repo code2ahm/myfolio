@@ -116,7 +116,7 @@
   left: 50%;
   z-index: 0;
   bottom: 50px;
-  pointer-events: inherit;
+  pointer-events: none;
   transition: opacity 0.3s ease;
 }
 
@@ -168,6 +168,7 @@ body.techstack-active .character-model {
 }
 
 .character-hover {
+  pointer-events: auto;
   position: absolute;
   width: 280px;
   height: 280px;

@@ -25,14 +25,12 @@ export function createPhone(stage: HTMLDivElement): DeskPhone {
   edge.position.set(4, 2, -2);
   scene.add(key, edge, new THREE.HemisphereLight(0xe7efff, 0x707da2, 1.5));
 
-  const metal = (color: number, metalness = 0.42) =>
-    new THREE.MeshStandardMaterial({ color, metalness, roughness: 0.36 });
-  const slate = metal(0x344055);
-  const trim = metal(0x77869e, 0.7);
-  const dark = metal(0x101621, 0.14);
-  dark.roughness = 0.82;
-  slate.roughness = 0.56;
-  const grip = metal(0x263145, 0.28);
+  const matte = (color: number) =>
+    new THREE.MeshStandardMaterial({ color, metalness: .025, roughness: .9 });
+  const slate = matte(0x303b4e);
+  const trim = matte(0x62728a);
+  const dark = matte(0x101621);
+  const grip = matte(0x243044);
   const cyan = new THREE.MeshBasicMaterial({ color: 0x59f4d9 });
   const lcd = new THREE.MeshBasicMaterial({ color: 0x062323 });
   function box<T extends THREE.Material>(w: number, h: number, d: number, r: number, material: T,
@@ -95,12 +93,46 @@ export function createPhone(stage: HTMLDivElement): DeskPhone {
     const x = 1.07 + (i % 3 - 1) * 1.22;
     const y = -0.19 - Math.floor(i / 3) * 1.17;
     box(1.17, 1.09, 0.22, 0.11, dark, x, y, 0.56);
-    const cap = box(1.06, 0.97, 0.41, 0.16, metal(0x414d61), x, y, 0.76);
-    cap.material.roughness = 0.64;
+    const cap = box(1.06, 0.97, 0.41, 0.16, matte(0x414d61), x, y, 0.76);
     return { cap, button, press: 0 };
   });
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const pose = { lift: 0 };
+  const pose = { time: 0 };
+  let audio: AudioContext | undefined;
+  let lastRing = -Infinity;
+  let lastSound = -Infinity;
+  function ring() {
+    const now = performance.now();
+    if (!motion.matches && now - lastRing > 1300) {
+      lastRing = now;
+      gsap.fromTo(pose, { time: 0 }, { time: .82, duration: .82, ease: "none", onUpdate: requestDraw });
+    }
+    if (now - lastSound < 1800 || typeof AudioContext === "undefined" ||
+        (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return;
+    lastSound = now;
+    try {
+      audio ??= new AudioContext();
+      const ctx = audio;
+      void ctx.resume().catch(() => {});
+      // Two short bell strikes with slightly inharmonic overtones.
+      for (const offset of [0, .41]) {
+        const start = ctx.currentTime + offset;
+        for (const [frequency, volume] of [[440,.034], [480,.029], [1327,.009]]) {
+          const tone = ctx.createOscillator();
+          const gain = ctx.createGain();
+          tone.frequency.value = frequency;
+          gain.gain.setValueAtTime(0, start);
+          gain.gain.linearRampToValueAtTime(volume, start + .012);
+          gain.gain.exponentialRampToValueAtTime(.0001, start + .4);
+          tone.connect(gain).connect(ctx.destination);
+          tone.start(start);
+          tone.stop(start + .41);
+        }
+      }
+    } catch {
+      // The mechanical response still works when audio is unavailable.
+    }
+  }
   let frame = 0, width = 0, height = 0, unit = 0, progress = 0;
   const point = new THREE.Vector3();
   // Project native links and the LCD onto their corresponding 3D faces.
@@ -112,12 +144,13 @@ export function createPhone(stage: HTMLDivElement): DeskPhone {
   function draw() {
     frame = 0;
     const loose = motion.matches ? 0 : 1 - THREE.MathUtils.smoothstep(progress, 0, 1);
-    const lift = motion.matches ? 0 : pose.lift;
+    const beat = pose.time % .41;
+    const shake = motion.matches ? 0 : Math.sin(beat * 114) * Math.max(0, 1 - beat / .36);
     phone.rotation.set(-0.4 - loose * 0.34, -0.19 - loose * 0.46, -0.105 + loose * 0.24);
-    phone.position.set(0.4, -0.1 - 0.72 * loose, 0);
+    phone.position.set(0.4 + shake * .022, -0.1 - 0.72 * loose, 0);
     phone.scale.setScalar(1 - loose * 0.16);
-    receiver.position.set(-1.91 - lift * 0.46, lift * 0.15, lift * 0.9 + loose * 1.25);
-    receiver.rotation.set(-0.1 * lift, 0.2 * lift, lift * 0.12);
+    receiver.position.set(-1.91 + shake * .085, shake * .022, loose * 1.25);
+    receiver.rotation.set(0, shake * .026, shake * .035);
     receiver.updateMatrix();
     delta.copy(plug).applyMatrix4(receiver.matrix).sub(path.points[0]);
     for (let i = 0; i < wire.count && i < 145 * 9; i++) {
@@ -160,10 +193,11 @@ export function createPhone(stage: HTMLDivElement): DeskPhone {
   });
   progress = trigger.progress;
   function highlight() {
-    gsap.to(pose, { lift: stage.dataset.active === "true" ? 1 : 0, duration: motion.matches ? 0 : 0.42,
-      ease: "power2.out", overwrite: true, onUpdate: requestDraw });
+    if (stage.dataset.active === "true") ring();
     requestDraw();
   }
+  stage.addEventListener("pointerenter", ring);
+  stage.addEventListener("click", ring);
   const states = new MutationObserver(highlight);
   states.observe(stage, { attributes: true, subtree: true, attributeFilter: ["data-active"] });
   const sizes = new ResizeObserver(resize);
@@ -182,6 +216,9 @@ export function createPhone(stage: HTMLDivElement): DeskPhone {
     },
     dispose() {
       sizes.disconnect();
+      stage.removeEventListener("pointerenter", ring);
+      stage.removeEventListener("click", ring);
+      void audio?.close();
       states.disconnect();
       motion.removeEventListener("change", highlight);
       trigger.kill();

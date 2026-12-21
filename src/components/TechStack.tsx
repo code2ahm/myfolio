@@ -1,3 +1,4 @@
+import "./styles/WaterFill.css";
 import { useEffect, useRef, useState } from "react";
 import { MdVolumeOff, MdVolumeUp, MdArrowOutward, MdArrowBack, MdArrowForward } from "react-icons/md";
 import { icons } from "./stackIcons";
@@ -5,17 +6,16 @@ import { useStartupScene } from "./utils/useStartupScene";
 import "./styles/Techstack.css";
 
 const projects = {
+  "Stroke it": "https://strokeit.vercel.app",
   "Atlas Coup": "https://atlscoup.web.app",
   CrawlScope: "https://crawlscope.vercel.app",
   "ASE Kashmir": "https://ase-kashmir.web.app",
   "Assister Bot": "https://assisterbot.xyz",
-  DcodeFuture: "https://dcodefuture.com",
   "This portfolio": "/#",
 };
 
 type Tool = {
-  name: string;
-  svg: string;
+  name: keyof typeof icons;
   category: string;
   description: string;
   projects?: (keyof typeof projects)[];
@@ -24,141 +24,123 @@ type Tool = {
 const tools: Tool[] = [
   {
     name: "React",
-    svg: icons.react,
     category: "Frontend",
     description:
-      "I build interfaces from reusable components, from habit trackers to this interactive keyboard.",
-    projects: ["Atlas Coup", "This portfolio", "DcodeFuture"],
+      "I build interfaces from reusable components, from habit trackers to this interactive keyboard. I keep the selected tool in one place so a single tap updates the key, the description and its project links together.",
+    projects: ["Atlas Coup", "This portfolio"],
   },
   {
     name: "Next.js",
-    svg: icons.nextjs,
     category: "Frontend",
     description:
-      "In CrawlScope, the dashboard and the audit API live in the same Next.js app.",
-    projects: ["CrawlScope"],
+      "In CrawlScope, the dashboard and the audit API live in the same Next.js app. With the App Router, I can change how a scan runs without moving the dashboard to a separate service.",
+    projects: ["CrawlScope", "Stroke it"],
   },
   {
     name: "TypeScript",
-    svg: icons.typescript,
     category: "Frontend",
     description:
-      "I use types to keep data consistent between components, API responses and 3D scenes.",
-    projects: ["This portfolio", "CrawlScope"],
+      "I use types to keep data consistent between components, API responses and 3D scenes. A partial scan can omit a metric. Typing that field as optional makes me handle it before I render the score.",
+    projects: ["This portfolio", "CrawlScope", "Stroke it"],
   },
   {
     name: "JavaScript",
-    svg: icons.javascript,
     category: "Frontend",
     description:
-      "I connect clicks, timers and live updates to the interface, like the Pomodoro timer in Atlas Coup.",
-    projects: ["Atlas Coup", "ASE Kashmir", "DcodeFuture"],
+      "I connect clicks, timers and live updates to the interface, like the Pomodoro timer in Atlas Coup. I calculate elapsed time from timestamps so a background tab can catch up when it becomes active again.",
+    projects: ["Atlas Coup", "ASE Kashmir"],
   },
   {
     name: "Tailwind",
-    svg: icons.tailwind,
     category: "Frontend",
     description:
-      "I use utility classes to keep spacing, colors and responsive layouts consistent across screens.",
-    projects: ["Atlas Coup", "CrawlScope"],
+      "I use utility classes to keep spacing, colors and responsive layouts consistent across screens. In Stroke it, the desktop toolbar and phone controls share the same visual cues even though their layouts differ.",
+    projects: ["Atlas Coup", "CrawlScope", "Stroke it"],
   },
   {
     name: "Vite",
-    svg: icons.vite,
     category: "Tools",
     description:
-      "I use Vite for fast local previews and to split production builds into smaller files.",
-    projects: ["This portfolio", "Atlas Coup", "DcodeFuture"],
+      "I use Vite for fast local previews and to split production builds into smaller files. This site has separate HTML entries for the project archive and the resume, so link previews work before React starts.",
+    projects: ["This portfolio", "Atlas Coup"],
   },
   {
     name: "Node.js",
-    svg: icons.nodejs,
     category: "Backend",
     description:
-      "I use JavaScript on the server to handle requests, work with files and automate build tasks.",
+      "I use JavaScript on the server to handle requests, work with files and automate build tasks. I put time limits on slow work and release resources when a request finishes or gets cancelled.",
   },
   {
     name: "Express",
-    svg: icons.express,
     category: "Backend",
     description:
-      "I organize API routes and use middleware to validate requests and handle errors.",
+      "I organize API routes and use middleware to validate requests and handle errors. I keep request parsing at the edge so the same application logic can also run in a test without a web server.",
   },
   {
     name: "MongoDB",
-    svg: icons.mongodb,
     category: "Database",
     description:
-      "I model data as documents when related records have different shapes or nested fields.",
+      "I model data as documents when related records have different shapes or nested fields. I start with the queries a screen needs, then decide which fields belong together and which deserve their own collection.",
   },
   {
     name: "MySQL",
-    svg: icons.mysql,
     category: "Database",
     description:
-      "I structure related data in tables and use joins to query it across the application.",
+      "I structure related data in tables and use joins to query it across the application. I check how a query uses its indexes before adding more of them, especially on tables that get frequent writes.",
   },
   {
     name: "PostgreSQL",
-    svg: icons.postgresql,
     category: "Database",
     description:
-      "I use constraints and transactions to keep linked records consistent during updates.",
+      "I use constraints and transactions to keep linked records consistent during updates. I use foreign keys for relationships and unique constraints for rules that must hold even under concurrent writes.",
   },
   {
     name: "Firebase",
-    svg: icons.firebase,
     category: "Backend",
     description:
-      "Firebase handles sign-in and keeps habits, tasks and journal entries in sync across devices.",
+      "Firebase handles sign-in and keeps habits, tasks and journal entries in sync across devices. I keep account state separate from the feature stores so a change to a goal can update just the relevant views.",
     projects: ["Atlas Coup", "ASE Kashmir"],
   },
   {
     name: "HTML5",
-    svg: icons.html5,
     category: "Frontend",
     description:
-      "I build pages with semantic landmarks, accessible forms and native controls.",
-    projects: ["ASE Kashmir", "DcodeFuture"],
+      "I build pages with semantic landmarks, accessible forms and native controls. The project archive uses a native dialog so keyboard navigation stays inside an open case study.",
+    projects: ["ASE Kashmir"],
   },
   {
     name: "CSS3",
-    svg: icons.css3,
     category: "Frontend",
     description:
-      "I shape responsive layouts, typography and transitions, including the project previews above.",
-    projects: ["This portfolio", "ASE Kashmir", "DcodeFuture"],
+      "I shape responsive layouts, typography and transitions, including the project previews above. I use fluid type and media queries to keep the same hierarchy on a phone, and respect reduced motion preferences.",
+    projects: ["This portfolio", "ASE Kashmir"],
   },
   {
     name: "Python",
-    svg: icons.python,
     category: "Backend",
     description:
-      "I built Assister Bot with Python to automate Discord moderation and handle server commands.",
+      "I built Assister Bot with Python to automate Discord moderation and handle server commands. I split listeners and commands into cogs so I can change voice room behavior independently of moderation.",
     projects: ["Assister Bot"],
   },
   {
     name: "REST APIs",
-    svg: icons.restapi,
     category: "Backend",
     description:
-      "I connect interfaces to backend services, like the endpoint that runs a CrawlScope audit.",
+      "I connect interfaces to backend services, like the endpoint that runs a CrawlScope audit. I design the response to distinguish a partial result from a failed request, so the UI can explain what ran.",
     projects: ["CrawlScope"],
   },
   {
     name: "Git",
-    svg: icons.git,
     category: "Tools",
     description:
-      "I track changes in small commits and use branches to develop and review features.",
+      "I track changes in small commits and use branches to develop and review features. I separate changes by purpose so a visual tweak can be reviewed or reverted independently of a behavior fix.",
     projects: ["This portfolio"],
   },
   {
     name: "Docker",
-    svg: icons.docker,
     category: "Tools",
     description:
-      "I package services and dependencies into containers for repeatable development environments.",
+      "I package services and dependencies into containers for repeatable development environments. I keep build tools out of the final image where possible and pass environment settings in at runtime.",
   },
 ];
 
@@ -246,44 +228,42 @@ const TechStack = () => {
           </button>
         )}
       </div>
-      <div className="stack-layout">
+      <div className="stack-layout" onPointerLeave={() => setPreview(null)}>
         <div
           className="stack-board"
           ref={stage}
           role="group"
           aria-label="Technology keyboard"
-          onPointerLeave={() => setPreview(null)}
           data-cursor="disable"
         >
           <canvas aria-hidden="true" />
-          {tools.map((item, index) => (
-            <button
-              type="button"
-              className="stack-key"
-              key={item.name}
-              aria-label={item.name}
-              aria-pressed={index === selected}
-              data-active={index === active}
-              data-related={item.category === tool.category}
-              onPointerMove={(e) => {
-                if (e.pointerType === "mouse" && window.innerWidth > 960)
-                  setPreview(index);
-              }}
-              onFocus={(e) => {
-                if (e.currentTarget.matches(":focus-visible"))
-                  setPreview(index);
-              }}
-              onBlur={() => setPreview(null)}
-              onClick={() => selectTool(index)}
-            >
-              <span
-                aria-hidden="true"
-                className="stack-symbol"
-                dangerouslySetInnerHTML={{ __html: item.svg }}
-              />
-              <span>{item.name}</span>
-            </button>
-          ))}
+          {tools.map((item, index) => {
+            const Icon = icons[item.name];
+            return (
+              <button
+                type="button"
+                className="stack-key"
+                key={item.name}
+                aria-label={item.name}
+                aria-pressed={index === selected}
+                data-active={index === active}
+                data-related={item.category === tool.category}
+                onPointerMove={(e) => {
+                  if (e.pointerType === "mouse" && window.innerWidth > 960)
+                    setPreview(index);
+                }}
+                onFocus={(e) => {
+                  if (e.currentTarget.matches(":focus-visible"))
+                    setPreview(index);
+                }}
+                onBlur={() => setPreview(null)}
+                onClick={() => selectTool(index)}
+              >
+                <span className="stack-symbol" aria-hidden="true"><Icon /></span>
+                <span>{item.name}</span>
+              </button>
+            );
+          })}
         </div>
         <div className="stack-info">
           <div
@@ -325,7 +305,7 @@ const TechStack = () => {
                   target={name === "This portfolio" ? undefined : "_blank"}
                   rel="noopener noreferrer"
                 >
-                  {name} <MdArrowOutward aria-hidden="true" />
+                  <span>{name}</span> <MdArrowOutward aria-hidden="true" />
                 </a>
               ))}
             </div>
