@@ -175,6 +175,8 @@ const TechStack = () => {
   const [preview, setPreview] = useState<number | null>(null);
   const active = preview ?? selected;
   const tool = tools[active];
+  const ActiveIcon = icons[tool.name];
+  const swipe = useRef<{ x:number; y:number } | null>(null);
 
   useEffect(
     () => () => {
@@ -265,7 +267,18 @@ const TechStack = () => {
             );
           })}
         </div>
-        <div className="stack-info">
+        <div className="stack-info"
+          onTouchStart={e => {
+            const touch = e.touches[0];
+            swipe.current = e.touches.length === 1 ? {x:touch.clientX,y:touch.clientY} : null;
+          }}
+          onTouchEnd={e => {
+            if (!swipe.current || window.innerWidth > 599) return;
+            const dx = e.changedTouches[0].clientX - swipe.current.x;
+            const dy = e.changedTouches[0].clientY - swipe.current.y;
+            swipe.current = null;
+            if (Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.6)) selectTool(selected + (dx < 0 ? 1 : -1));
+          }}>
           <div
             className="stack-browse"
             data-cursor="disable"
@@ -285,6 +298,8 @@ const TechStack = () => {
             </button>
           </div>
           <div aria-live="polite" aria-atomic="true">
+            <div className="stack-detail" key={tool.name}>
+            <span className="stack-emblem" aria-hidden="true"><ActiveIcon /></span>
             <div className="stack-category">
               <span>{tool.category}</span>
               <span>
@@ -293,6 +308,7 @@ const TechStack = () => {
             </div>
             <h3>{tool.name}</h3>
             <p>{tool.description}</p>
+            </div>
           </div>
           {tool.projects && (
             <div className="stack-projects">
