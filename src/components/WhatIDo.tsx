@@ -40,17 +40,25 @@ export default function WhatIDo() {
     const scene = stage.current!;
     const media = gsap.matchMedia();
     media.add({
-      animated: "(prefers-reduced-motion: no-preference) and (min-height: 680px)",
+      animated: "(prefers-reduced-motion: no-preference) and (min-height: 600px)",
       smooth: "(min-width: 1025px) and (pointer: fine)",
     }, context => {
       if (!context.conditions?.animated) return;
+      const boards = scene.querySelectorAll<HTMLElement>(".pcb-layer");
       // Move within reserved space so ScrollSmoother needs no pin spacer.
       const move = context.conditions.smooth ? gsap.quickSetter(scene, "y", "px") : null;
       let distance = 0;
       let current = -1;
       function update({ progress }: ScrollTrigger) {
         move?.(progress * distance);
-        const next = Math.min(2, Math.floor(progress * 3));
+        const next = progress < .29 ? 0 : progress < .71 ? 1 : 2;
+        boards.forEach(board => {
+          const index = Number(board.dataset.layer);
+          const start = [0, .29, .71][index];
+          const duration = index === 1 ? .34 : .24;
+          const build = Math.max(0, Math.min(1, (progress - start) / duration));
+          board.style.setProperty("--assembly", build.toFixed(3));
+        });
         if (next !== current) {
           current = next;
           setActive(next);
@@ -69,6 +77,7 @@ export default function WhatIDo() {
       });
       return () => {
         trigger.kill();
+        boards.forEach(board => board.style.removeProperty("--assembly"));
         if (move) gsap.set(scene, { clearProps: "transform" });
         setActive(0);
       };
