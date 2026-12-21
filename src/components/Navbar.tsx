@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { MdOutlineMail, MdNorthEast, MdPersonOutline, MdWorkOutline, MdAutoStories, MdCall } from "react-icons/md";
+import { MdOutlineMail, MdNorthEast, MdPersonOutline, MdWorkOutline, MdGridView, MdAutoStories, MdCall } from "react-icons/md";
 import { email } from "./contactEmail";
 import { gsap } from "gsap";
 import { ScrollSmoother } from "gsap/ScrollSmoother";
@@ -58,6 +58,7 @@ const Navbar = () => {
         <nav id="site-nav" aria-label="Main" data-cursor="disable">
           <a data-href="#about" href="/#about" aria-label="About"><MdPersonOutline aria-hidden="true" /><span>About</span></a>
           <a data-href="#work" href="/#work" aria-label="Work"><MdWorkOutline aria-hidden="true" /><span>Work</span></a>
+          <a href="/projects" aria-label="View all projects"><MdGridView aria-hidden="true" /><span>All projects</span></a>
           <a href="/story" aria-label="My story"><MdAutoStories aria-hidden="true" /><span>My story</span></a>
           <a data-href="#contact" href="/#contact" aria-label="Contact"><MdCall aria-hidden="true" /><span>Contact</span></a>
         </nav>
