@@ -513,6 +513,7 @@ em.hero-word { color: var(--accentColor); }
     pointer-events: none;
     transition: opacity 0.3s ease;
     transform: translateX(-50%) scale(0.92);
+    mask-image: radial-gradient(ellipse closest-side, black 72%, transparent 100%);
     transform-origin: center bottom;
     overflow: hidden;
     z-index: 1;
@@ -543,3 +544,57 @@ em.hero-word { color: var(--accentColor); }
 @media (prefers-reduced-motion: reduce) {
   .landing-projects, .landing-projects::before, .landing-projects svg, .hero-specialties span { transition: none; }
 }
+
+.hero-terrain {
+ position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
+ fill:none; stroke:var(--accentColor); stroke-width:1; opacity:.22;
+ width:100vw; left:calc(50% - 50vw); mask-image:linear-gradient(90deg,#000,#0006 50%,#000);
+}
+@media(prefers-reduced-motion:no-preference) {
+ .hero-terrain { animation:terrain-roll 12s ease-in-out infinite alternate; }
+ @keyframes terrain-roll { to { transform:translateY(-6%) scaleY(1.13); } }
+}
+@media(pointer:fine) and (prefers-reduced-motion:no-preference) {
+ .hero-terrain { transition:rotate 1.2s ease, translate 1.2s ease; }
+ .hero-terrain[data-side="left"] { rotate:.18deg; translate:0 -.15vw; }
+ .hero-terrain[data-side="right"] { rotate:-.18deg; translate:0 -.15vw; }
+}
+.hero-deck { pointer-events:auto; }
+.landing-info { border:0; }
+.landing-info::before { display:none; }
+.deck-preview { position:relative; perspective:900px; aspect-ratio:1.7; margin:52px 0 18px; }
+.deck-preview a {
+ position:absolute; inset:0; border-radius:12px; overflow:hidden;
+ box-shadow:0 10px 25px #03091642; border:1px solid #85babf55;
+ transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .4s;
+}
+.deck-preview img { width:100%;height:100%;object-fit:cover;object-position:top; }
+.deck-preview [data-depth="0"] { z-index:3; transform:rotateY(-8deg) rotateX(4deg); }
+.deck-preview [data-depth="0"]:hover { transform:translateY(-6px) scale(1.035); }
+.deck-preview [data-depth="1"] { z-index:2; transform:translateY(-13%) rotate(5deg) scale(.94); opacity:.72; pointer-events:none; }
+.deck-preview [data-depth="2"] { transform:translateY(-24%) rotate(-5deg) scale(.86); opacity:.48; pointer-events:none; }
+.deck-controls { display:flex; align-items:center; gap:6px; margin-bottom:22px; }
+.deck-controls div { margin-right:auto; }
+.deck-controls small { display:block; font:12px monospace; color:var(--accentColor); }
+.deck-controls a { display:inline-flex;align-items:center;gap:4px; }
+.deck-controls strong { font-size:clamp(16px,1.45vw,25px); letter-spacing:-.04em; }
+.deck-controls button { display:grid; place-items:center; border:1px solid #7999a677; border-radius:50%; width:36px;height:36px;background:transparent;color:inherit;cursor:pointer; }
+.deck-controls button:hover { background:var(--accentColor); color:var(--backgroundColor); }
+.mobile-intro { display:none; }
+@media(max-width:1024px){
+ .hero-terrain { mask-image:linear-gradient(transparent 8%,#000 26%,#000 50%,transparent 72%); }
+ .hero-deck, .landing-info .landing-projects { display:none; }
+ .landing-info .mobile-intro {
+   display:block;
+   grid-area:3/1/4/-1;
+   position:relative;
+   margin:12px 0 18px;
+   max-width:39ch;
+   padding-right:12px;
+   font:400 clamp(15px,4vw,19px)/1.5 "Geist",sans-serif;
+   color:var(--copy,#b9c9d4);
+   text-wrap:pretty;
+ }
+ .landing-intro h1 { margin-top:0; }
+}
+@media(prefers-reduced-motion:reduce){ .deck-preview a { transition:none; } }
