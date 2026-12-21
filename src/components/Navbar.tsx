@@ -73,8 +73,8 @@ const Navbar = () => {
           <a href="/story" aria-label="My story"><MdAutoStories aria-hidden="true" /><span>My story</span></a>
           <a data-href="#contact" href="/#contact" aria-label="Contact"><MdCall aria-hidden="true" /><span>Contact</span></a>
         </nav>
-        <a href={"mailto:" + email} className="navbar-connect" data-cursor="disable">
-          Email me
+        <a href={"mailto:" + email} aria-label="Email me" className="navbar-connect" data-cursor="disable">
+          <span className="email-label">Email me</span>
           <span aria-hidden="true"><MdOutlineMail /><MdNorthEast /></span>
         </a>
       </header>
