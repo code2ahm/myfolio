@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { MdArrowBack, MdClose, MdQueueMusic, MdArrowForward, MdGraphicEq } from "react-icons/md";
+import { useEffect, useRef, useState } from "react";
+import { MdArrowBack } from "react-icons/md";
 import Cursor from "./Cursor";
 import StoryFooter from "./StoryFooter";
 import StoryTape from "./StoryTape";
@@ -16,17 +16,28 @@ const chapters = [
 ];
 
 function StoryHeader() {
-  const menu = useRef<HTMLDialogElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const close = () => {
+    setOpen(false);
+    setSelected(-1);
+  };
+  const touch = useRef(false);
+  const [selected, setSelected] = useState(-1);
   const [current, setCurrent] = useState(-1);
 
-  function openChapters() {
-    const sections = document.querySelectorAll(".story-chapter");
-    const position = Array.from(sections).filter(
-      section => section.getBoundingClientRect().top <= window.innerHeight * .35
-    ).length;
-    setCurrent(position - 1);
-    menu.current?.showModal();
-  }
+  useEffect(() => {
+    const sections = Array.from(document.querySelectorAll(".story-chapter"));
+    const markChapter = () => {
+      const line = window.innerHeight * .35;
+      setCurrent(sections.filter(section => section.getBoundingClientRect().top <= line).length - 1);
+    };
+    markChapter();
+    window.addEventListener("scroll", markChapter, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", markChapter);
+    };
+  }, []);
 
   return (
     <>
@@ -37,30 +48,51 @@ function StoryHeader() {
       </a>
       <a className="story-back" href="/#about" aria-label="Back to about"><MdArrowBack /> Back to about</a>
     </header>
-      <button data-cursor="disable" className="story-index" aria-haspopup="dialog" onClick={openChapters}>
-        <MdQueueMusic aria-hidden="true" /> Chapters
-      </button>
-      <dialog ref={menu} className="chapter-list" aria-labelledby="chapter-title"
-        onClick={e => { if (e.target === e.currentTarget) menu.current?.close(); }}>
-        <div>
-          <div className="chapter-heading">
-            <div>
-              <div className="story-kicker">Ahmar Yaseen / My story</div>
-              <h2 id="chapter-title">The days that count<span>.</span></h2>
-            </div>
-            <button aria-label="Close chapters" onClick={() => menu.current?.close()}><MdClose /></button>
-          </div>
-          <nav aria-label="Jump to chapter">
-            {chapters.map((name, i) => (
-              <a key={name} style={{ animationDelay: i * 42 + "ms" }} href={`#chapter-${i + 1}`} aria-current={i === current ? "location" : undefined}
-                onClick={() => menu.current?.close()}>
-                <span>0{i + 1}</span>{name}
-                {i === current ? <MdGraphicEq aria-hidden="true" /> : <MdArrowForward aria-hidden="true" />}
-              </a>
-            ))}
-          </nav>
-        </div>
-      </dialog>
+    <nav className="chapter-shelf" data-cursor="disable" aria-label="Story chapters"
+      data-open={open}
+      onBlur={event => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) close();
+      }}
+      onKeyDown={event => {
+        if (event.key === "Escape") {
+          close();
+          toggle.current?.focus();
+        }
+      }}>
+      <div className="shelf-shade" aria-hidden="true" onClick={close} />
+      <button type="button" ref={toggle} aria-label="Story chapters" aria-expanded={open}
+        aria-controls="chapter-books" onClick={() => open ? close() : setOpen(true)} />
+      <div id="chapter-books" aria-hidden={!open} onPointerLeave={() => {
+        if (!touch.current) setSelected(-1);
+      }}>
+      {chapters.map((name, i) => (
+        <a key={name} href={`#chapter-${i + 1}`} aria-label={`Chapter ${i + 1}: ${name}`}
+          aria-current={i === current ? "location" : undefined}
+          tabIndex={open ? 0 : -1}
+          data-selected={i === selected}
+          onPointerMove={event => {
+            if (open && event.pointerType === "mouse") {
+              touch.current = false;
+              setSelected(i);
+            }
+          }}
+          onPointerDown={event => { touch.current = event.pointerType !== "mouse"; }}
+          onClick={event => {
+            if (event.detail && touch.current && selected !== i) {
+              event.preventDefault();
+              setSelected(i);
+            } else {
+              close();
+            }
+          }}>
+          <span className="book-spine" aria-hidden="true">
+            <strong>{name}</strong>
+            <small>0{i + 1}</small>
+          </span>
+        </a>
+      ))}
+      </div>
+    </nav>
     </>
   );
 }
