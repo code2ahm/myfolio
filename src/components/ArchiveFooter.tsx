@@ -9,24 +9,36 @@ const channels = [
   { name: "Solar flare", ink: "#ffb379", sky: "#633029", sun: "#ffe68e" },
 ];
 
-function landscape(ctx: CanvasRenderingContext2D, channel: number, t: number, pointer: number) {
+function landscape(
+  ctx: CanvasRenderingContext2D,
+  channel: number,
+  t: number,
+  pointer: number,
+) {
   const { ink, sky, sun } = channels[channel];
   const horizon = 164;
   const center = 240 + pointer * 42;
-  const haze = ctx.createRadialGradient(center, horizon, 15, center, horizon, 230);
+  const haze = ctx.createRadialGradient(
+    center,
+    horizon,
+    15,
+    center,
+    horizon,
+    230,
+  );
   haze.addColorStop(0, sky);
   haze.addColorStop(1, "#080e1c");
   ctx.fillStyle = haze;
   ctx.fillRect(0, 0, 480, 280);
   ctx.fillStyle = "#e6faff";
   for (let n = 1; n < 90; n++) {
-    ctx.globalAlpha = .5 + .38 * Math.sin(n + t * 2);
+    ctx.globalAlpha = 0.5 + 0.38 * Math.sin(n + t * 2);
     ctx.fillRect((n * 197) % 480, (n * n * 13) % 151, n % 3 ? 1 : 2, 1.6);
   }
   ctx.globalAlpha = 1;
   const sunset = ctx.createLinearGradient(0, 43, 0, horizon);
   sunset.addColorStop(0, "#fff1b7");
-  sunset.addColorStop(.58, sun);
+  sunset.addColorStop(0.58, sun);
   sunset.addColorStop(1, sky);
   ctx.save();
   ctx.beginPath();
@@ -43,15 +55,19 @@ function landscape(ctx: CanvasRenderingContext2D, channel: number, t: number, po
     ctx.beginPath();
     ctx.moveTo(-4, horizon);
     for (let x = -4; x <= 488; x += 6) {
-      const phase = x * (.033 + channel * .008) + row * .19 + t * .39;
-      const ridge = 82 + 26 * Math.sin(phase) + 14 * Math.cos(phase * 2.34) + 6 * Math.sin(phase * 5);
+      const phase = x * (0.033 + channel * 0.008) + row * 0.19 + t * 0.39;
+      const ridge =
+        82 +
+        26 * Math.sin(phase) +
+        14 * Math.cos(phase * 2.34) +
+        6 * Math.sin(phase * 5);
       const slope = Math.min(1, Math.abs(x - center) / 190);
       ctx.lineTo(x, horizon - ridge * slope * (1 - row / 16));
     }
     ctx.lineTo(488, horizon);
     ctx.fillStyle = "#091323";
     ctx.fill();
-    ctx.globalAlpha = .3 + row * .032;
+    ctx.globalAlpha = 0.3 + row * 0.032;
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
@@ -63,12 +79,12 @@ function landscape(ctx: CanvasRenderingContext2D, channel: number, t: number, po
     ctx.lineTo(center + i * 64, 280);
   }
   for (let i = 0; i < 11; i++) {
-    const d = (i + (t * 1.25) % 1) / 11;
+    const d = (i + ((t * 1.25) % 1)) / 11;
     const y = horizon + 116 * d * d;
     ctx.moveTo(0, y);
     ctx.lineTo(480, y);
   }
-  ctx.globalAlpha = .48;
+  ctx.globalAlpha = 0.48;
   ctx.stroke();
   ctx.globalAlpha = 1;
 }
@@ -77,10 +93,14 @@ export default function ArchiveFooter({ suspended }: { suspended: boolean }) {
   const screen = useRef<HTMLCanvasElement>(null);
   const clock = useRef(0);
   const [channel, setChannel] = useState(0);
-  const [paused, setPaused] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [paused, setPaused] = useState(
+    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
   const [visible, setVisible] = useState(false);
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    const observer = new IntersectionObserver(([entry]) =>
+      setVisible(entry.isIntersecting),
+    );
     observer.observe(screen.current!);
     return () => observer.disconnect();
   }, []);
@@ -91,18 +111,23 @@ export default function ArchiveFooter({ suspended }: { suspended: boolean }) {
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     landscape(ctx, channel, clock.current, 0);
     if (paused) return;
-    let frame = 0, last = performance.now(), target = 0, position = 0;
+    let frame = 0,
+      last = performance.now(),
+      target = 0,
+      position = 0;
     const move = (event: PointerEvent) => {
       const box = canvas.getBoundingClientRect();
-      target = 2 * (event.clientX - box.left) / box.width - 1;
+      target = (2 * (event.clientX - box.left)) / box.width - 1;
     };
-    const reset = () => { target = 0; };
+    const reset = () => {
+      target = 0;
+    };
     function draw(now: number) {
       frame = requestAnimationFrame(draw);
       if (now - last < 40) return;
       clock.current += Math.min(now - last, 100) / 1000;
       last = now;
-      position += (target - position) * .18;
+      position += (target - position) * 0.18;
       landscape(ctx!, channel, clock.current, position);
     }
     canvas.addEventListener("pointermove", move);
@@ -115,28 +140,61 @@ export default function ArchiveFooter({ suspended }: { suspended: boolean }) {
     };
   }, [channel, paused, visible, suspended]);
 
-  return <footer className="projects-footer" style={{ "--disk-color": channels[channel].ink } as React.CSSProperties}>
-    <div>
-      <div className="archive-mono footer-signal">End of archive</div>
-      <h2>More builds<br />are <em>loading<span>...</span></em></h2>
-      <div className="study-actions" data-cursor="disable">
-        <a href="/#contact">Start something <MdArrowOutward /></a>
-        <a href="/#work">Back to work</a>
+  return (
+    <footer
+      className="projects-footer"
+      style={{ "--disk-color": channels[channel].ink } as React.CSSProperties}
+    >
+      <div>
+        <div className="archive-mono footer-signal">End of archive</div>
+        <h2>
+          More builds
+          <br />
+          are{" "}
+          <em>
+            loading<span>...</span>
+          </em>
+        </h2>
+        <div className="study-actions" data-cursor="disable">
+          <a href="/#contact">
+            Start something <MdArrowOutward />
+          </a>
+          <a href="/#work">Back to work</a>
+        </div>
       </div>
-    </div>
-    <div className="archive-tv" data-cursor="disable">
-      <div className="archive-tube">
-        <canvas width="960" height="560" ref={screen} aria-label="Wireframe mountains at sunset" />
-        <span className="archive-mono" aria-live="polite">CH 0{channel + 1} / {channels[channel].name}</span>
+      <div className="archive-tv" data-cursor="disable">
+        <div className="archive-tube">
+          <canvas
+            width="960"
+            height="560"
+            ref={screen}
+            aria-label="Wireframe mountains at sunset"
+          />
+          <span className="archive-mono" aria-live="polite">
+            CH 0{channel + 1} / {channels[channel].name}
+          </span>
+        </div>
+        <div className="tv-controls">
+          <div className="tv-speaker" aria-hidden="true" />
+          {channels.map(({ name, ink }, i) => (
+            <button
+              key={name}
+              aria-label={"Tune to " + name}
+              aria-pressed={i === channel}
+              onClick={() => setChannel(i)}
+              style={{ color: ink }}
+            >
+              <i />
+            </button>
+          ))}
+          <button
+            aria-label={paused ? "Play landscape" : "Pause landscape"}
+            onClick={() => setPaused(!paused)}
+          >
+            {paused ? <MdPlayArrow /> : <MdPause />}
+          </button>
+        </div>
       </div>
-      <div className="tv-controls">
-        <div className="tv-speaker" aria-hidden="true" />
-        {channels.map(({ name, ink }, i) => <button key={name} aria-label={"Tune to " + name}
-          aria-pressed={i === channel} onClick={() => setChannel(i)} style={{color: ink}}><i /></button>)}
-        <button aria-label={paused ? "Play landscape" : "Pause landscape"} onClick={() => setPaused(!paused)}>
-          {paused ? <MdPlayArrow /> : <MdPause />}
-        </button>
-      </div>
-    </div>
-  </footer>;
+    </footer>
+  );
 }
