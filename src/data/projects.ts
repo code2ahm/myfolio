@@ -1,4 +1,9 @@
 export const catalog = {
+  parcel: {
+    name: "Playparcel", slug: "playparcel", category: "Playable gifts", year: "2026",
+    image: "/images/playparcel.webp", live: "https://playparcel.in",
+    source: null, color: "#ffb2bd",
+  },
   atlas: {
     name: "Atlas Coup", slug: "atlas-coup", category: "Productivity", year: "2026",
     image: "/images/atlscoup.png", live: "https://atlscoup.web.app",

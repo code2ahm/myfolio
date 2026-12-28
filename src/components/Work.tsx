@@ -6,6 +6,7 @@ import { catalog } from "../data/projects";
 import "./styles/Work.css";
 
 const projects = [
+  { ...catalog.parcel, summary: "I’m building a way to send someone a playable gift. Pick an experience, add a personal message and share a link they can open on their phone.", tools: "Next.js / Three.js / Supabase" },
   { ...catalog.atlas, summary: "Plan a day, start a focus timer, and see which habits actually stick. I built the dashboard and the scoring logic behind its streaks and habit charts.", tools: "React / Firebase" },
   { ...catalog.crawl, summary: "A browser-based auditor that checks performance and accessibility. I built the scan pipeline, report exports, and checks for blocked pages.", tools: "Next.js / Puppeteer / Lighthouse" },
   { ...catalog.stroke, summary: "A typing test with recorded keyboard sounds. I track each run, plot speed over time, and save personal bests by test format.", tools: "Next.js / TypeScript / Web Audio" },

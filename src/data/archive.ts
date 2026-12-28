@@ -2,6 +2,20 @@ import { catalog } from "./projects";
 
 export const projects = [
   {
+    ...catalog.parcel,
+    description: "A digital gift platform where a Christmas ornament can hold a shared memory and a walk through a 3D town can end with a New Year’s wish.",
+    role: "Full Stack Developer · December 2026 to present",
+    stack: ["Next.js", "React", "TypeScript", "Three.js", "Supabase"],
+    details: "I started Playparcel in December 2026 to explore a question. What if opening a message felt like unwrapping a present? I’m building both sides of that experience, from the editor where someone puts together a gift to the browser game their friend opens. The tricky part is deciding when each photo, memory or line of a letter should appear.",
+    notes: [
+      ["Writing for an ornament", "In Christmas With My Love, the sender gets three prompts. Pick a favorite memory, name something you adore about the other person and make a wish for next Christmas. Those answers become discoveries on the tree. The recipient opens the ornaments before unwrapping the final letter."],
+      ["One scene, seven audiences", "A note to a sibling sounds different from a note to a partner. For Together into 2027, I use one New Year’s town across seven recipient categories. The catalog can show the experience to each audience while I maintain a single set of scenes and interactions."],
+      ["A walk through the town", "The New Year’s preview pairs the player with a built-in companion. They can stop for food, look back at memories and make a wish before heading to the rooftop. I use Three.js for the town and React for the surrounding interface. The solo demo uses sample names and photos so visitors can try the experience before writing anything."],
+      ["What happens after you send it?", "Imagine sending a Christmas letter, then opening the editor to write a second one. The first link should still show the original letter. I store the editable draft privately in Supabase and give the shared gift its own snapshot. Next.js checks who owns the draft, and the sender can revoke a link or protect it with a PIN."],
+      ["Getting two players to the same moment", "I’m prototyping a two-player version of the New Year’s walk. If one person reaches the lanterns while the other is still reading a memory, the scene needs to wait. The server tracks the current stop and checks that both players are ready. That also lets them revisit a food stall without accidentally advancing the story. The public preview is solo while I test the shared experience."],
+    ],
+  },
+  {
     ...catalog.atlas,
     description: "A habit tracker, task board, goal planner, journal and Pomodoro timer that share one dashboard.",
     role: "Full stack development, data modeling and analytics",

@@ -560,19 +560,35 @@ em.hero-word { color: var(--accentColor); }
   .landing-projects, .landing-projects::before, .landing-projects svg, .hero-specialties span { transition: none; }
 }
 
-.hero-terrain {
- position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
- fill:none; stroke:var(--accentColor); stroke-width:1; opacity:.22;
- width:100vw; left:calc(50% - 50vw); mask-image:linear-gradient(90deg,#000,#0006 50%,#000);
+.hero-sky {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, black 15%, black 76%, transparent);
+  background:
+    radial-gradient(ellipse 37% 48% at 38% 40%, color-mix(in srgb, var(--accentColor) 26%, transparent), transparent),
+    radial-gradient(ellipse 44% 50% at 68% 62%, #8064ff42, transparent),
+    radial-gradient(ellipse 32% 46% at 93% 18%, #429fff26, transparent);
 }
-@media(min-width:1025px) and (prefers-reduced-motion:no-preference) {
- .hero-terrain { animation:terrain-roll 12s ease-in-out infinite alternate; }
- @keyframes terrain-roll { to { transform:translateY(-6%) scaleY(1.13); } }
+.hero-sky > svg {
+  fill: var(--accentColor);
+  mask-image: linear-gradient(black 24%, #0009 43%, #0009 58%, black 78%);
 }
-@media(pointer:fine) and (prefers-reduced-motion:no-preference) {
- .hero-terrain { transition:rotate 1.2s ease, translate 1.2s ease; }
- .hero-terrain[data-side="left"] { rotate:.18deg; translate:0 -.15vw; }
- .hero-terrain[data-side="right"] { rotate:-.18deg; translate:0 -.15vw; }
+.hero-sky path {
+  filter: drop-shadow(0 0 5px var(--accentColor));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-sky path { animation: star-pulse 4s ease-in-out infinite alternate; }
+  .hero-sky svg:nth-child(odd) path { animation-delay: -4s; }
+  @keyframes star-pulse { to { opacity: .25; } }
+}
+@media (max-width: 1024px) {
+  .hero-sky { height: 76%; }
+  .hero-sky > svg { mask-image: none; }
+  .hero-sky svg:nth-child(even) { display: none; }
 }
 .hero-deck { pointer-events:auto; }
 .landing-info { border:0; }
@@ -597,8 +613,6 @@ em.hero-word { color: var(--accentColor); }
 .deck-controls button:hover { background:var(--accentColor); color:var(--backgroundColor); }
 .mobile-intro { display:none; }
 @media(max-width:1024px){
- .hero-terrain { mask-image:none; opacity:.15; height:78%; }
- .hero-terrain path:nth-child(even) { display:none; }
  .hero-deck, .landing-info .landing-projects { display:none; }
  .landing-info .mobile-intro {
    display:block;

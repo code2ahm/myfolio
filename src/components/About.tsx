@@ -16,8 +16,7 @@ export default function About() {
         <p className="para about-summary">
           My first web page was plain HTML. A few years later, my Python bots
           reached <strong>200,000+ Discord users</strong>. Today I use React and
-          TypeScript to build apps like <strong>Atlas Coup</strong>, a habit tracker
-          and focus timer.
+          TypeScript to build <strong>Playparcel</strong>, where people turn personal messages into playable gifts.
         </p>
         <p className="para about-summary">
           I&rsquo;m also preparing for <strong>NEET</strong>. Most days I&rsquo;m at

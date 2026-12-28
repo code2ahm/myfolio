@@ -8,38 +8,7 @@ const localTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit",
 });
 
-const featured = [catalog.atlas, catalog.crawl, catalog.stroke];
-
-function Terrain() {
-  const terrain = useRef<SVGSVGElement>(null);
-  useEffect(() => {
-    const svg = terrain.current!;
-    const hero = svg.closest<HTMLElement>(".landing-section")!;
-    const motion = matchMedia("(pointer:fine) and (prefers-reduced-motion:no-preference)");
-    // Change the tilt only when crossing between thirds of the hero.
-    const move = (event: PointerEvent) => {
-      if (!motion.matches || event.pointerType !== "mouse") return;
-      const x = event.clientX / window.innerWidth;
-      const side = x < .38 ? "left" : x > .62 ? "right" : "";
-      if (svg.dataset.side !== side) svg.dataset.side = side;
-    };
-    const reset = () => { delete svg.dataset.side; };
-    hero.addEventListener("pointermove", move);
-    hero.addEventListener("pointerleave", reset);
-    return () => {
-      hero.removeEventListener("pointermove", move);
-      hero.removeEventListener("pointerleave", reset);
-    };
-  }, []);
-  return (
-    <svg ref={terrain} className="hero-terrain" viewBox="0 0 1440 800" preserveAspectRatio="none" aria-hidden="true">
-      {Array.from({ length: 36 }, (_, i) => (
-        <path key={i} d={`M-100 ${310 + i * 12} Q140 ${110 + i * 23} 370 ${290 + i * 10}
-          T810 ${280 + i * 9} Q1050 ${30 + i * 20} 1200 ${170 + i * 13} T1600 ${120 + i * 15}`} />
-      ))}
-    </svg>
-  );
-}
+const featured = [catalog.parcel, catalog.atlas, catalog.crawl];
 
 function ProjectDeck() {
   const [active, setActive] = useState(0);
@@ -117,18 +86,133 @@ function HeroName() {
 }
 
 export default function Landing({ children }: PropsWithChildren) {
+  const sky = useRef<SVGSVGElement>(null);
+
+  useEffect(() => {
+    const field = sky.current!;
+    const hero = field.closest("section")!;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const mobile = matchMedia("(max-width: 1024px)");
+    const stars = Array.from(field.querySelectorAll("svg"), (star, i) => ({
+      star,
+      x: parseFloat(star.getAttribute("x")!) / 100,
+      y: parseFloat(star.getAttribute("y")!) / 100,
+      phase: i * 2.4,
+      speed: .32 + (i * 37 % 53) / 100,
+      radius: 14 + (i * 17 % 24),
+      opacity: Number(star.getAttribute("opacity")),
+      pushX: 0, pushY: 0,
+    }));
+    let frame = 0;
+    let visible = false;
+    let pointer: { x: number; y: number } | null = null;
+    let ripple: { x: number; y: number; start: number } | null = null;
+    let last = 0;
+
+    function draw(now: number) {
+      frame = requestAnimationFrame(draw);
+      if (now - last < 30) return;
+      last = now;
+      const bounds = field.getBoundingClientRect();
+      const compact = mobile.matches;
+      if (ripple && now - ripple.start > 1100) ripple = null;
+      for (let i = 0; i < stars.length; i += compact ? 2 : 1) {
+        const p = stars[i];
+        const t = now * .001 * p.speed + p.phase;
+        const radius = p.radius * (compact ? .65 : 1);
+        let x = radius * Math.sin(t);
+        let y = radius * Math.cos(t * .73 + p.phase);
+        const left = bounds.left + bounds.width * p.x + x;
+        const top = bounds.top + bounds.height * p.y + y;
+        let force = 0, dx = 0, dy = 0;
+        if (pointer) {
+          dx = left - pointer.x;
+          dy = top - pointer.y;
+          const distance = Math.max(1, Math.hypot(dx, dy));
+          force = Math.max(0, 1 - distance / 200) ** 2;
+          dx *= 76 * force / distance;
+          dy *= 76 * force / distance;
+        }
+        p.pushX += (dx - p.pushX) * .2;
+        p.pushY += (dy - p.pushY) * .2;
+        let wave = 0;
+        if (ripple) {
+          const rx = left - ripple.x, ry = top - ripple.y;
+          const distance = Math.max(1, Math.hypot(rx, ry));
+          const progress = (now - ripple.start - distance * .85) / 680;
+          if (progress > 0 && progress < 1) {
+            wave = Math.sin(Math.PI * progress) * Math.max(0, 1 - distance / 480);
+            x += rx * wave * 68 / distance;
+            y += ry * wave * 68 / distance;
+          }
+        }
+        p.star.style.transform = `translate(${x + p.pushX}px, ${y + p.pushY}px) scale(${1 + wave})`;
+        p.star.style.opacity = String(Math.min(1, p.opacity + force + wave));
+      }
+    }
+
+    function move(event: PointerEvent) {
+      if (event.pointerType !== "touch") pointer = { x: event.clientX, y: event.clientY };
+    }
+    function tap(event: PointerEvent) {
+      if (event.isPrimary) ripple = { x: event.clientX, y: event.clientY, start: performance.now() };
+    }
+    function reset() { pointer = null; }
+    function sync() {
+      cancelAnimationFrame(frame);
+      if (visible && !reduced.matches) frame = requestAnimationFrame(draw);
+      else {
+        reset();
+        ripple = null;
+        for (const p of stars) {
+          p.pushX = p.pushY = 0;
+          p.star.style.transform = "";
+          p.star.style.opacity = "";
+        }
+      }
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(field);
+    hero.addEventListener("pointermove", move);
+    hero.addEventListener("pointerdown", tap);
+    hero.addEventListener("pointerleave", reset);
+    reduced.addEventListener("change", sync);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      hero.removeEventListener("pointermove", move);
+      hero.removeEventListener("pointerdown", tap);
+      hero.removeEventListener("pointerleave", reset);
+      reduced.removeEventListener("change", sync);
+    };
+  }, []);
+
   return (
     <section className="landing-section" id="landingDiv" aria-labelledby="hero-name">
+      <div className="hero-sky" aria-hidden="true">
+        <svg ref={sky} width="100%" height="100%">
+          {Array.from({ length: 192 }, (_, i) => (
+            <svg key={i} x={((i * 61.8034) % 100) + "%"} y={((i * 41.4214) % 100) + "%"}
+              width="1" height="1" overflow="visible" opacity={0.25 + (i % 6) / 9}>
+              {i % 13 === 1
+                ? <path d="M0 -9 Q1 -1 7 0 Q1 1 0 9 Q-1 1 -7 0 Q-1 -1 0 -9" />
+                : <circle r={0.7 + (i % 4) * 0.33} />}
+            </svg>
+          ))}
+        </svg>
+      </div>
       <div className="landing-container">
         <div className="portrait-light" aria-hidden="true" />
-        <Terrain />
         <div className="landing-intro">
           <KashmirClock />
           <HeroName />
         </div>
         <div className="landing-info">
           <div className="hero-label"><i /> Full-stack developer</div>
-          <p className="mobile-intro">I study biology for NEET and build things for the web. The bugs in my r&eacute;sum&eacute;? Those are there on purpose.</p>
+          <p className="mobile-intro">I study biology for NEET and build for the web. Right now I’m working on <a href="/projects#playparcel">Playparcel</a>, a way to send playable gifts.</p>
           <ProjectDeck />
           <a className="landing-projects" href="/projects" data-cursor="disable">
             View projects <MdArrowOutward aria-hidden="true" />

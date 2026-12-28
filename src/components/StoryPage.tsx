@@ -110,7 +110,7 @@ export default function StoryPage() {
               <div className="story-kicker">My story / Ahmar Yaseen</div>
               <h1>The days that count<span>.</span></h1>
               <p className="story-lead">I can tell you my Class 10 result to two decimal places. I got 97.47%. For the next two years, I usually round off the numbers.</p>
-              <p>These days, I’m preparing for NEET. I’m also the developer behind Atlas Coup, an app that helps people track their habits. Somewhere along the way, I got very interested in a question that comes up in both places. How do you measure progress when you’re starting over?</p>
+              <p>These days, I’m preparing for NEET. Since December 2026, I’ve also been building <a href="/projects#playparcel" data-cursor="disable">Playparcel</a>, a way to send someone a gift they can play. Before that I built Atlas Coup, an app that helps people track their habits. Somewhere along the way, I got very interested in a question that comes up in both places. How do you measure progress when you’re starting over?</p>
             </div>
           </div>
 

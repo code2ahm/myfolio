@@ -4,7 +4,7 @@ import {
   SiCheerio, SiCss, SiDiscord, SiDocker, SiDrizzle, SiExpress, SiFirebase,
   SiGit, SiGreensock, SiHtml5, SiJavascript, SiLighthouse, SiMongodb, SiMysql,
   SiNextdotjs, SiNodedotjs, SiPostgresql, SiPuppeteer, SiPwa, SiPython, SiReact,
-  SiTailwindcss, SiThreedotjs, SiTurso, SiTypescript, SiVite,
+  SiSupabase, SiTailwindcss, SiThreedotjs, SiTurso, SiTypescript, SiVite,
 } from "react-icons/si";
 
 export const icons = {
@@ -18,6 +18,7 @@ export const icons = {
 
 export const projectIcons: Record<string, IconType> = {
   ...icons,
+  Supabase: SiSupabase,
   HTML: SiHtml5, CSS: SiCss, "Tailwind CSS": SiTailwindcss,
   "Firebase Auth": SiFirebase, "Firebase Authentication": SiFirebase,
   "Firebase Hosting": MdCloud, Firestore: MdStorage, Zustand: MdSync,

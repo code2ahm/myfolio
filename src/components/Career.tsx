@@ -22,6 +22,10 @@ const experience = [
     project: catalog.stroke, role: "Full Stack Developer",
     summary: "Built a typing test around recorded keyboard sounds. I wrote the scoring logic for speed and accuracy, plotted WPM over time and kept personal bests separate for each test format.",
   },
+  {
+    project: catalog.parcel, role: "Full Stack Developer", title: "Playparcel · Ongoing",
+    summary: "Since December 2026, I’ve been building Playparcel’s gift editor and playable experiences. I use Next.js and Supabase to keep drafts private while letting recipients open a finished gift through a shared link.",
+  },
 ];
 
 const Career = () => {

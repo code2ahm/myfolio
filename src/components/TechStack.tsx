@@ -6,6 +6,7 @@ import { useStartupScene } from "./utils/useStartupScene";
 import "./styles/Techstack.css";
 
 const projects = {
+  Playparcel: "https://playparcel.in",
   "Stroke it": "https://strokeit.vercel.app",
   "Atlas Coup": "https://atlscoup.web.app",
   CrawlScope: "https://crawlscope.vercel.app",
@@ -27,21 +28,21 @@ const tools: Tool[] = [
     category: "Frontend",
     description:
       "I build interfaces from reusable components, from habit trackers to this interactive keyboard. I keep the selected tool in one place so a single tap updates the key, the description and its project links together.",
-    projects: ["Atlas Coup", "This portfolio"],
+    projects: ["Playparcel", "Atlas Coup", "This portfolio"],
   },
   {
     name: "Next.js",
     category: "Frontend",
     description:
       "In CrawlScope, the dashboard and the audit API live in the same Next.js app. With the App Router, I can change how a scan runs without moving the dashboard to a separate service.",
-    projects: ["CrawlScope", "Stroke it"],
+    projects: ["Playparcel", "CrawlScope", "Stroke it"],
   },
   {
     name: "TypeScript",
     category: "Frontend",
     description:
       "I use types to keep data consistent between components, API responses and 3D scenes. A partial scan can omit a metric. Typing that field as optional makes me handle it before I render the score.",
-    projects: ["This portfolio", "CrawlScope", "Stroke it"],
+    projects: ["Playparcel", "This portfolio", "CrawlScope", "Stroke it"],
   },
   {
     name: "JavaScript",
